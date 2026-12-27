@@ -10,12 +10,12 @@
 ## Arquitectura Técnica
 - **Catálogo único tipado (`src/domain/catalog.ts`):** fuente de verdad de las 6 entradas (`HUB_CATALOG`), validación estricta (`validateCatalog`), generador de configuración JSON (`buildMcpConfigJson` para `standard` y `vscode`) y generador de `/llms.txt` (`renderLlmsTxt`).
 - **Servidor dev/E2E (`src/interfaces/http/server.ts`):** `node:http` nativo sin dependencias de runtime, CSP `'self'` estricta, cabeceras OWASP, `GET /api/health`, `GET /status/:slug` (allowlist + modo fixture/live) y servicio de estáticos anti path-traversal.
-- **Frontend estático (`public/`):** `index.html`, `css/{tokens,styles,components}.css`, `js/{i18n,configBuilder,app}.js`, `data/catalog.json` y `llms.txt`. DOM 100 % seguro (`textContent`), cero `<script>`/`<style>` inline, trilingüe ES/EN/CA, tema oscuro/claro persistido y WCAG 2.1 AA.
+- **Frontend estático (`public/`):** `index.html`, `css/{tokens,styles,components}.css`, `js/{i18n,configBuilder,app}.js`, `data/catalog.json` y `llms.txt`. Estética editorial "papel y tinta" (`#f8f7f4` / `#161615`, serif + monospace, filas numeradas `01–06` con ejemplos reales y tema oscuro grafito neutro opcional), DOM 100 % seguro (`textContent`), cero `<script>`/`<style>` inline, trilingüe ES/EN/CA y WCAG 2.1 AA.
 - **Despliegue:** `deploy/nginx-mcp-creawebes.conf.template` + `bin/deploy.sh` (`--dry-run`, pre-flight, `rsync` de `public/`, verificación HTTP 200).
 - **ADRs:** `docs/adr/ADR-001-arquitectura-mcp-creawebes.md`.
 
 ## Estado Actual y Próximos Pasos
-- **Estado actual:** En producción HTTPS en **`https://mcp.creawebes.com`** (`ff08494` + deploy Nginx/Certbot), **3 archivos / 8 tests** (`93.63%` stmts · `85.83%` branch · `96.15%` funcs · `95.17%` lines), **4/4 E2E Playwright Chromium**, **0 CVEs**, **ITV 7/7 `APTO`**, **GitHub Actions CI en verde** y **8/8 rutas HTTP 200**.
+- **Estado actual:** En producción HTTPS en **`https://mcp.creawebes.com`** (`15baa78`, PR #2 mergeado con rediseño editorial en papel y tinta), **3 archivos / 8 tests** (`93.63%` stmts · `85.83%` branch · `96.15%` funcs · `95.17%` lines), **4/4 E2E Playwright Chromium**, **0 CVEs**, **ITV 7/7 `APTO`**, **GitHub Actions CI en verde** y **8/8 rutas HTTP 200**.
 - **Próximos pasos:**
   1. Mantener actualizado `src/domain/catalog.ts` (y `public/data/catalog.json` + `public/llms.txt`) ante nuevas versiones o servidores MCP.
   2. Valorar crear tag estable (`v-estable-2026-12-27`) cuando Martín lo apruebe.
@@ -23,3 +23,4 @@
 
 ## Historial de Sesiones
 - **2026-12-27 (Sesión 1 — Bootstrap, MVP y Producción HTTPS):** Creación de estructura base ITV 7/7, dominio tipado del ecosistema (4 apps del póker + 2 herramientas de ingeniería), frontend trilingüe ES/EN/CA, generador interactivo `mcpServers` / VS Code, checks `/status/<slug>`, plantilla Nginx estática y suite Vitest + Playwright. Publicado en `20Luisma/mcp-creawebes` (`ff08494`) con CI en verde e ITV 7/7 `APTO`. Desplegado en producción HTTPS **`https://mcp.creawebes.com`** (Let's Encrypt hasta `2027-03-27`, 0 PM2, 8/8 rutas HTTP 200 con headers OWASP y CSP `'self'`).
+- **2026-12-27 (Sesión 2 — Rediseño editorial papel y tinta):** Issue #1 / PR #2 (`15baa78`) sustituye el diseño dark-neon por índice editorial en papel cálido (`#f8f7f4` / `#161615`), serif + monospace, filas numeradas `01–06`, ejemplos reales en ES/EN/CA y nota metodológica sobria. Verificado con E2E 4/4, ITV 7/7 `APTO`, CI verde y `./bin/deploy.sh` (8/8 HTTP 200 por DNS real).
