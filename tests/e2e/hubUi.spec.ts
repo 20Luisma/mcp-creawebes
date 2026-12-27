@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('MCP CREAWEBES Hub E2E', () => {
-  test('renders poker and engineering cards with LIVE badges and zero console/CSP errors', async ({ page }) => {
+  test('renders numbered editorial rows, examples, and LIVE badges without console/CSP errors', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
 
     await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('#poker-grid .hub-card')).toHaveCount(4);
     await expect(page.locator('#engineering-grid .hub-card')).toHaveCount(2);
+    await expect(page.locator('.card-example')).toHaveCount(6);
     await expect(page.locator('#ecosystem-status')).toContainText('5/5');
     await expect(page.locator('#poker-grid .card-badge.is-live')).toHaveCount(4);
     await expect(page.locator('#engineering-grid .card-badge.is-live')).toHaveCount(1);
@@ -32,20 +34,21 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     expect(parsed.servers['itv-calidad']?.type).toBe('stdio');
   });
 
-  test('switches ES/EN/CA language and dark/light theme', async ({ page }) => {
+  test('switches ES/EN/CA language and light/dark theme', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     await page.locator('#btn-lang-en').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#hero-title')).toContainText('CREAWEBES Open MCP Menu');
+    await expect(page.locator('#hero-title')).toContainText('Public data from Spain and Catalonia');
 
     await page.locator('#btn-lang-ca').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
-    await expect(page.locator('#hero-title')).toContainText('La carta dels MCPs oberts');
+    await expect(page.locator('#hero-title')).toContainText('Dades públiques d’Espanya i Catalunya');
 
     await page.locator('#btn-theme').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
   test('serves llms.txt, catalog.json, and returns 404 on unknown routes', async ({ request }) => {

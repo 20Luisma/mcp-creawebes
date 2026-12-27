@@ -6,7 +6,7 @@ const STORAGE_THEME_KEY = 'mcp-creawebes-theme';
 
 const state = {
   lang: 'es',
-  theme: 'dark',
+  theme: 'light',
   entries: [],
   health: {}
 };
@@ -45,59 +45,53 @@ function getBadgeInfo(entry) {
   return { text: t('badgeChecking'), cls: 'card-badge' };
 }
 
+function buildCopyButton(labelKey, value) {
+  const copyBtn = createEl('button', 'btn btn-sm', t(labelKey));
+  copyBtn.type = 'button';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await copyText(value);
+      copyBtn.textContent = t('copied');
+    } catch {
+      copyBtn.textContent = t('copyFailed');
+    }
+    window.setTimeout(() => {
+      copyBtn.textContent = t(labelKey);
+    }, 1800);
+  });
+  return copyBtn;
+}
+
 function buildCardActions(entry) {
   const actions = createEl('div', 'card-actions');
   actions.appendChild(createExternalLink(entry.webUrl, t('btnOpenWeb'), 'btn btn-primary btn-sm'));
 
   if (entry.transport === 'streamable-http' && entry.mcpUrl) {
-    const copyBtn = createEl('button', 'btn btn-secondary btn-sm', t('btnCopyMcp'));
-    copyBtn.type = 'button';
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await copyText(entry.mcpUrl);
-        copyBtn.textContent = t('copied');
-      } catch {
-        copyBtn.textContent = t('copyFailed');
-      }
-      window.setTimeout(() => {
-        copyBtn.textContent = t('btnCopyMcp');
-      }, 1800);
-    });
-    actions.appendChild(copyBtn);
+    actions.appendChild(buildCopyButton('btnCopyMcp', entry.mcpUrl));
   } else if (entry.transport === 'stdio' && entry.stdioCommand && entry.stdioArgs) {
     const cmd = `${entry.stdioCommand} ${entry.stdioArgs.join(' ')}`;
-    const copyBtn = createEl('button', 'btn btn-secondary btn-sm', t('btnCopyStdio'));
-    copyBtn.type = 'button';
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await copyText(cmd);
-        copyBtn.textContent = t('copied');
-      } catch {
-        copyBtn.textContent = t('copyFailed');
-      }
-      window.setTimeout(() => {
-        copyBtn.textContent = t('btnCopyStdio');
-      }, 1800);
-    });
-    actions.appendChild(copyBtn);
+    actions.appendChild(buildCopyButton('btnCopyStdio', cmd));
   }
 
   if (entry.registryUrl) {
-    actions.appendChild(createExternalLink(entry.registryUrl, t('btnRegistry'), 'btn btn-ghost btn-sm'));
+    actions.appendChild(createExternalLink(entry.registryUrl, t('btnRegistry'), 'action-link'));
   }
   if (entry.glamaUrl) {
-    actions.appendChild(createExternalLink(entry.glamaUrl, t('btnGlama'), 'btn btn-ghost btn-sm'));
+    actions.appendChild(createExternalLink(entry.glamaUrl, t('btnGlama'), 'action-link'));
   }
   if (entry.upstreamMcpUrl) {
-    actions.appendChild(createExternalLink(entry.upstreamMcpUrl, t('btnUpstream'), 'btn btn-ghost btn-sm'));
+    actions.appendChild(createExternalLink(entry.upstreamMcpUrl, t('btnUpstream'), 'action-link'));
   }
-  actions.appendChild(createExternalLink(entry.repoUrl, t('btnGithub'), 'btn btn-ghost btn-sm'));
+  actions.appendChild(createExternalLink(entry.repoUrl, t('btnGithub'), 'action-link'));
   return actions;
 }
 
-function renderCard(entry) {
+function renderCard(entry, indexNumber) {
   const card = createEl('article', 'hub-card');
   card.dataset.entryId = entry.id;
+
+  const indexCol = createEl('div', 'card-index', String(indexNumber).padStart(2, '0'));
+  const body = createEl('div', 'card-body');
 
   const top = createEl('div', 'card-top');
   const titleGroup = createEl('div', 'card-title-group');
@@ -107,29 +101,34 @@ function renderCard(entry) {
   const badge = createEl('span', badgeInfo.cls, badgeInfo.text);
   badge.dataset.badgeFor = entry.healthSlug ?? entry.id;
   top.append(titleGroup, badge);
-  card.appendChild(top);
+  body.appendChild(top);
 
   const dict = I18N[state.lang] ?? I18N.es;
-  const descText = dict.descriptions[entry.id] ?? '';
-  card.appendChild(createEl('p', 'card-desc', descText));
+  body.appendChild(createEl('p', 'card-desc', dict.descriptions[entry.id] ?? ''));
+
+  const exampleText = dict.examples?.[entry.id];
+  if (exampleText) {
+    body.appendChild(createEl('p', 'card-example', exampleText));
+  }
 
   if (entry.sources.length > 0) {
-    const sourceRow = createEl('div', 'tag-row');
-    for (const source of entry.sources) {
-      sourceRow.appendChild(createEl('span', 'tag-chip', source));
-    }
-    card.appendChild(sourceRow);
+    const sourceLine = createEl('p', 'card-detail-line');
+    sourceLine.appendChild(createEl('span', 'card-detail-label', t('sourcesLabel')));
+    sourceLine.appendChild(document.createTextNode(entry.sources.join(' · ')));
+    body.appendChild(sourceLine);
   }
 
   if (entry.tools.length > 0) {
-    const toolsRow = createEl('div', 'tag-row');
+    const toolsLine = createEl('div', 'card-detail-line tool-row');
+    toolsLine.appendChild(createEl('span', 'card-detail-label', t('toolsLabel')));
     for (const tool of entry.tools) {
-      toolsRow.appendChild(createEl('span', 'tool-chip', tool));
+      toolsLine.appendChild(createEl('code', 'tool-chip', tool));
     }
-    card.appendChild(toolsRow);
+    body.appendChild(toolsLine);
   }
 
-  card.appendChild(buildCardActions(entry));
+  body.appendChild(buildCardActions(entry));
+  card.append(indexCol, body);
   return card;
 }
 
@@ -141,9 +140,11 @@ function renderCatalog() {
   pokerGrid.replaceChildren();
   engineeringGrid.replaceChildren();
 
+  let indexNumber = 1;
   for (const entry of state.entries) {
     const target = entry.category === 'poker' ? pokerGrid : engineeringGrid;
-    target.appendChild(renderCard(entry));
+    target.appendChild(renderCard(entry, indexNumber));
+    indexNumber += 1;
   }
 }
 
