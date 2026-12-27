@@ -1,24 +1,55 @@
 .cards-grid {
   display: flex;
   flex-direction: column;
+  gap: 0.95rem;
 }
 
 .hub-card {
   display: grid;
   grid-template-columns: 3.2rem minmax(0, 1fr);
   gap: 0.9rem;
-  border-top: 1px solid var(--border);
-  padding: 1.55rem 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--card-accent, var(--ink));
+  border-radius: var(--radius-sm);
+  padding: 1.35rem 1.45rem;
+  transition: border-color 140ms ease;
 }
 
-.hub-card:last-child {
-  border-bottom: 1px solid var(--border);
+.hub-card:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--card-accent, var(--ink));
+}
+
+.hub-card[data-entry-id='radar-vivienda-bcn'] {
+  --card-accent: var(--accent-vivienda);
+}
+
+.hub-card[data-entry-id='radar-salut-cat'] {
+  --card-accent: var(--accent-salut);
+}
+
+.hub-card[data-entry-id='radar-escola-cat'] {
+  --card-accent: var(--accent-escola);
+}
+
+.hub-card[data-entry-id='pulso-ine-mcp'] {
+  --card-accent: var(--accent-pulso);
+}
+
+.hub-card[data-entry-id='itv-calidad'] {
+  --card-accent: var(--accent-itv);
+}
+
+.hub-card[data-entry-id='margen-ia'] {
+  --card-accent: var(--accent-margen);
 }
 
 .card-index {
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--card-accent, var(--text-muted));
   padding-top: 0.25rem;
 }
 
@@ -102,8 +133,10 @@
 
 .card-example {
   margin: 0.1rem 0 0;
-  padding: 0.15rem 0 0.15rem 0.85rem;
-  border-left: 2px solid var(--border-strong);
+  padding: 0.45rem 0.85rem;
+  border-left: 2px solid var(--card-accent, var(--border-strong));
+  background: var(--surface-alt);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.9rem;
   color: var(--text-muted);
   font-style: italic;
@@ -183,6 +216,22 @@
   border-color: var(--ink-hover);
 }
 
+.hub-card .btn-primary {
+  background: var(--card-accent, var(--ink));
+  border-color: var(--card-accent, var(--ink));
+  color: #ffffff;
+}
+
+.hub-card .btn-primary:hover {
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .hub-card .btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
 .btn-sm {
   font-size: 0.82rem;
   padding: 0.34rem 0.72rem;
@@ -194,8 +243,52 @@
 }
 
 .config-panel {
-  border-top: 2px solid var(--text);
-  padding-top: 2rem;
+  background: var(--panel-dark);
+  color: var(--panel-dark-text);
+  border: 1px solid var(--panel-dark-border);
+  border-radius: var(--radius-sm);
+  padding: 1.75rem;
+  margin: 1rem 0;
+}
+
+.config-panel .section-sub,
+.config-panel .checkbox-group legend,
+.config-panel .format-box label,
+.config-panel .code-label {
+  color: var(--panel-dark-muted);
+}
+
+.config-panel .check-item input[type='checkbox'] {
+  accent-color: #f3f0e8;
+}
+
+.config-panel .format-box select {
+  background: var(--code-bg);
+  color: var(--panel-dark-text);
+  border-color: var(--panel-dark-border);
+}
+
+.config-panel .code-box {
+  border-color: var(--panel-dark-border);
+}
+
+.config-panel .code-box-head {
+  border-bottom-color: var(--panel-dark-border);
+}
+
+.config-panel .copy-feedback {
+  color: #4ade80;
+}
+
+.config-panel #btn-copy-config {
+  background: #f3f0e8;
+  color: #161615;
+  border-color: #f3f0e8;
+}
+
+.config-panel #btn-copy-config:hover {
+  background: #dfd9cc;
+  border-color: #dfd9cc;
 }
 
 .config-controls {
