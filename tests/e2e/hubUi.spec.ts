@@ -15,6 +15,8 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     await expect(page.locator('#ecosystem-status')).toContainText('5/5');
     await expect(page.locator('#poker-grid .card-badge.is-live')).toHaveCount(4);
     await expect(page.locator('#engineering-grid .card-badge.is-live')).toHaveCount(1);
+    await expect(page.locator('footer a[href="https://www.creawebes.com/"]')).toBeVisible();
+    await expect(page.locator('footer a[href="https://mcp.creawebes.com/"]')).toBeVisible();
     expect(consoleErrors).toEqual([]);
   });
 
