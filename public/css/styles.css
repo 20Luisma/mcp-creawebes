@@ -55,18 +55,6 @@ a:hover {
   margin: 0 auto;
 }
 
-.brand-ribbon {
-  height: 4px;
-  width: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--accent-vivienda) 0 25%,
-    var(--accent-salut) 25% 50%,
-    var(--accent-escola) 50% 75%,
-    var(--accent-pulso) 75% 100%
-  );
-}
-
 .topbar {
   border-bottom: 1px solid var(--border);
   background: var(--surface);

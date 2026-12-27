@@ -16,12 +16,6 @@
   --panel-dark-muted: #b3aea3;
   --code-bg: #11100e;
   --code-text: #ece9e1;
-  --accent-vivienda: #b45309;
-  --accent-salut: #0f766e;
-  --accent-escola: #1d4ed8;
-  --accent-pulso: #1e3a5f;
-  --accent-itv: #15803d;
-  --accent-margen: #881337;
   --radius-sm: 4px;
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -46,10 +40,4 @@
   --panel-dark-muted: #aaa59a;
   --code-bg: #0b0a09;
   --code-text: #ece9e1;
-  --accent-vivienda: #f59e0b;
-  --accent-salut: #2dd4bf;
-  --accent-escola: #60a5fa;
-  --accent-pulso: #93c5fd;
-  --accent-itv: #4ade80;
-  --accent-margen: #fb7185;
 }
