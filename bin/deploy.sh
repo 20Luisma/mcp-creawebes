@@ -45,15 +45,56 @@ if [[ -n "$DEPLOY_KEY" ]]; then
   SSH_OPTS+=(-i "$KEY_EXPANDED")
 fi
 
-echo "==> [2/3] Sincronizando archivos estáticos hacia ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/public/..."
-ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/public'"
+echo "==> [2/4] Sincronizando archivos estáticos y servicio /api/feedback hacia ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/..."
+ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/public' '${DEPLOY_PATH}/dist' '${DEPLOY_PATH}/storage/logs'"
 rsync -avz --delete -e "ssh ${SSH_OPTS[*]}" "$REPO_ROOT/public/" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/public/"
+rsync -avz --delete -e "ssh ${SSH_OPTS[*]}" "$REPO_ROOT/dist/" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/dist/"
+rsync -avz -e "ssh ${SSH_OPTS[*]}" "$REPO_ROOT/package.json" "$REPO_ROOT/package-lock.json" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/"
 
-echo "==> [3/3] Verificación post-deploy HTTP 200..."
+echo "==> [3/4] Configurando .env (sin sobrescribir token) y reiniciando PM2 mcp-creawebes-feedback..."
+ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" "bash -s" <<EOF
+set -euo pipefail
+ENV_PATH="${DEPLOY_PATH}/.env"
+touch "\$ENV_PATH"
+chmod 600 "\$ENV_PATH"
+ensure_kv() {
+  local key="\$1" val="\$2"
+  if ! grep -q "^\${key}=" "\$ENV_PATH"; then
+    printf '%s=%s\n' "\$key" "\$val" >> "\$ENV_PATH"
+  fi
+}
+ensure_kv PORT 4194
+ensure_kv HOST 127.0.0.1
+ensure_kv OFFLINE_FIXTURES false
+ensure_kv TRUST_PROXY true
+ensure_kv LOG_DIR storage/logs
+ensure_kv GITHUB_FEEDBACK_REPO 20Luisma/creawebes-feedback
+ensure_kv FEEDBACK_LOG_PATH storage/feedback-inbox.jsonl
+ensure_kv GITHUB_FEEDBACK_TOKEN ""
+chmod 600 "\$ENV_PATH"
+
+cd "${DEPLOY_PATH}"
+set -a
+source "\$ENV_PATH"
+set +a
+if pm2 describe mcp-creawebes-feedback >/dev/null 2>&1; then
+  pm2 restart mcp-creawebes-feedback --update-env
+else
+  pm2 start dist/interfaces/http/index.js --name mcp-creawebes-feedback --cwd "${DEPLOY_PATH}"
+fi
+pm2 save
+sleep 1
+curl -fsS http://127.0.0.1:4194/api/health >/dev/null
+echo "  ✓ PM2 mcp-creawebes-feedback en línea (127.0.0.1:4194)"
+EOF
+
+echo "==> [4/4] Verificación post-deploy HTTP 200..."
 for url in \
   "${DEPLOY_PUBLIC_URL}/" \
   "${DEPLOY_PUBLIC_URL}/llms.txt" \
   "${DEPLOY_PUBLIC_URL}/data/catalog.json" \
+  "${DEPLOY_PUBLIC_URL}/css/feedback-widget.css" \
+  "${DEPLOY_PUBLIC_URL}/js/feedbackWidget.js" \
   "${DEPLOY_PUBLIC_URL}/status/viviendabcn" \
   "${DEPLOY_PUBLIC_URL}/status/salut" \
   "${DEPLOY_PUBLIC_URL}/status/escola" \
@@ -67,4 +108,4 @@ for url in \
   echo "  ✓ ${url} -> HTTP ${code}"
 done
 
-echo "==> Despliegue estático completado y verificado."
+echo "==> Despliegue completado y verificado."
