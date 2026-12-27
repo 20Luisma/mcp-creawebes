@@ -3,13 +3,20 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../src/infrastructure/config.js';
 import { ErrorLogger } from '../../src/infrastructure/logger.js';
+import { FeedbackRateLimiter } from '../../src/infrastructure/rateLimiter.js';
 import { createHttpServer } from '../../src/interfaces/http/server.js';
 
 const servers: Array<{ close: (cb: () => void) => void }> = [];
 
-async function startServer(options?: { offlineFixtures?: boolean; fetchImpl?: typeof fetch }) {
+async function startServer(options?: {
+  offlineFixtures?: boolean;
+  fetchImpl?: typeof fetch;
+  rateLimiter?: FeedbackRateLimiter;
+  trustProxy?: boolean;
+}) {
   const config = loadConfig({
     OFFLINE_FIXTURES: options?.offlineFixtures === false ? 'false' : 'true',
+    TRUST_PROXY: options?.trustProxy ? 'true' : 'false',
     LOG_DIR: '/tmp/mcp-creawebes-http-test-logs'
   });
   const logger = new ErrorLogger(config.logDir, '');
@@ -17,7 +24,8 @@ async function startServer(options?: { offlineFixtures?: boolean; fetchImpl?: ty
     config,
     logger,
     publicDir: path.resolve(process.cwd(), 'public'),
-    ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {})
+    ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+    ...(options?.rateLimiter ? { rateLimiter: options.rateLimiter } : {})
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   servers.push(server);
@@ -90,5 +98,80 @@ describe('HTTP server integration', () => {
     const failingFetch = vi.fn<typeof fetch>().mockRejectedValue(new Error('timeout'));
     const failUrl = await startServer({ offlineFixtures: false, fetchImpl: failingFetch });
     expect((await fetch(`${failUrl}/status/margen`)).status).toBe(502);
+  });
+
+  it('handles POST /api/feedback validation, honeypot, size cap, rate limit, and method guard', async () => {
+    const baseUrl = await startServer({
+      offlineFixtures: true,
+      trustProxy: true,
+      rateLimiter: new FeedbackRateLimiter(3, 60_000)
+    });
+
+    expect((await fetch(`${baseUrl}/api/feedback`, { method: 'GET' })).status).toBe(405);
+
+    const badType = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', 'X-Forwarded-For': '10.0.0.1' },
+      body: 'hello'
+    });
+    expect(badType.status).toBe(415);
+
+    const badJson = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.2' },
+      body: '{invalid'
+    });
+    expect(badJson.status).toBe(400);
+
+    const invalid = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.3' },
+      body: JSON.stringify({ app: 'escola', type: 'sugerencia', message: 'corto' })
+    });
+    expect(invalid.status).toBe(400);
+
+    const oversized = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.4' },
+      body: JSON.stringify({ app: 'escola', type: 'sugerencia', message: 'x'.repeat(5000) })
+    });
+    expect(oversized.status).toBe(413);
+
+    const honeypot = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.5' },
+      body: JSON.stringify({
+        app: 'escola',
+        type: 'sugerencia',
+        message: 'spam spam spam spam',
+        website: 'http://bot.example'
+      })
+    });
+    expect(honeypot.status).toBe(202);
+
+    for (let i = 0; i < 3; i += 1) {
+      const ok = await fetch(`${baseUrl}/api/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.9' },
+        body: JSON.stringify({
+          app: 'escola',
+          type: 'sugerencia',
+          message: 'Sería ideal poder comparar dos centros a la vez.'
+        })
+      });
+      expect(ok.status).toBe(201);
+    }
+
+    const limited = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.9' },
+      body: JSON.stringify({
+        app: 'escola',
+        type: 'sugerencia',
+        message: 'Cuarto mensaje seguido que debe limitarse.'
+      })
+    });
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 });

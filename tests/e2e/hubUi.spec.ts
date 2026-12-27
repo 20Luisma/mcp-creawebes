@@ -62,4 +62,23 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     const missing = await request.get('/ruta-inexistente');
     expect(missing.status()).toBe(404);
   });
+
+  test('opens accessible private feedback modal, submits message, and closes via Escape without CSP errors', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto('/');
+    await page.locator('#cw-feedback-trigger').click();
+    await expect(page.locator('#cw-feedback-modal')).toBeVisible();
+    await page.locator('#cw-fb-type').selectOption('sugerencia');
+    await page.locator('#cw-fb-message').fill('Sería muy útil añadir el ejemplo para Claude Desktop.');
+    await page.locator('#cw-feedback-submit').click();
+    await expect(page.locator('#cw-fb-status')).toContainText('Recibido en el buzón privado');
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#cw-feedback-modal')).toBeHidden();
+    expect(consoleErrors).toEqual([]);
+  });
 });

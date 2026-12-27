@@ -4,12 +4,15 @@ import path from 'node:path';
 import { ALLOWED_HEALTH_SLUGS } from '../../domain/catalog.js';
 import type { AppConfig } from '../../infrastructure/config.js';
 import type { ErrorLogger } from '../../infrastructure/logger.js';
+import { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
+import { handleFeedbackPost } from './feedbackHandler.js';
 
 export interface HttpServerDeps {
   readonly config: AppConfig;
   readonly logger: ErrorLogger;
   readonly publicDir: string;
   readonly fetchImpl?: typeof fetch;
+  readonly rateLimiter?: FeedbackRateLimiter;
 }
 
 const HEALTH_TIMEOUT_MS = 3_500;
@@ -96,9 +99,28 @@ async function handleStatusProxy(
 async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  deps: HttpServerDeps
+  deps: HttpServerDeps,
+  rateLimiter: FeedbackRateLimiter
 ): Promise<void> {
   const method = req.method ?? 'GET';
+  const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+
+  if (url.pathname === '/api/feedback') {
+    if (method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      sendJson(res, 405, { error: 'method_not_allowed' });
+      return;
+    }
+    await handleFeedbackPost(req, res, {
+      config: deps.config,
+      logger: deps.logger,
+      rateLimiter,
+      ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
+      sendJson: (response, status, payload) => sendJson(response, status, payload)
+    });
+    return;
+  }
+
   if (method !== 'GET' && method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     sendJson(res, 405, { error: 'method_not_allowed' });
@@ -106,7 +128,6 @@ async function handleRequest(
   }
 
   const headOnly = method === 'HEAD';
-  const url = new URL(req.url ?? '/', 'http://127.0.0.1');
 
   if (url.pathname === '/api/health') {
     sendJson(
@@ -149,8 +170,9 @@ async function handleRequest(
 
 /** Creates the hardened native `node:http` server for local dev and E2E testing. */
 export function createHttpServer(deps: HttpServerDeps): http.Server {
+  const rateLimiter = deps.rateLimiter ?? new FeedbackRateLimiter();
   return http.createServer((req, res) => {
-    void handleRequest(req, res, deps).catch((err: unknown) => {
+    void handleRequest(req, res, deps, rateLimiter).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       deps.logger.error('unhandled_request_error', { error: message });
       if (res.headersSent) return;
