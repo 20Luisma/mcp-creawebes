@@ -1,0 +1,24 @@
+# CREAWEBES MCP Hub (mcp.creawebes.com)
+
+> Public index of open-data web applications and Model Context Protocol (MCP) servers maintained by CREAWEBES (MIT License, official CC BY 4.0 sources, zero paid API keys, zero user tracking).
+
+- Hub URL: https://mcp.creawebes.com
+- Source Code (MIT): https://github.com/20Luisma/mcp-creawebes
+- Catalog JSON: https://mcp.creawebes.com/data/catalog.json
+- Official MCP Registry namespace: `io.github.20Luisma/*`
+
+## Open-Data & MCP Poker
+
+- **Radar Vivienda BCN** (v1.1.0) — Web: https://viviendabcn.creawebes.com | MCP: https://viviendabcn.creawebes.com/mcp | Repo: https://github.com/20Luisma/radar-vivienda-bcn | Tools: buscar_direcciones_barcelona, analizar_coordenadas_barcelona, analizar_direccion_barcelona, comparar_viviendas_barcelona
+- **Radar Salut CAT** (v0.2.0) — Web: https://salut.creawebes.com | MCP: https://salut.creawebes.com/mcp | Repo: https://github.com/20Luisma/radar-salut-cat | Tools: search_catalunya_health_location, get_health_radiografia, list_catalunya_abs
+- **Radar Escola CAT** (v0.1.0) — Web: https://escola.creawebes.com | MCP: https://escola.creawebes.com/mcp | Repo: https://github.com/20Luisma/radar-escola-cat | Tools: list_locations, search_centres, get_centre_detail, get_territory_radiografia
+- **Pulso Inmobiliario INE** (v1.0.0) — Web: https://pulso.creawebes.com | Upstream MCP: https://github.com/es-ine/mcp | Repo: https://github.com/20Luisma/pulso-ine-mcp | Tools: ine_select_operation, ine_select_multiple_tables, ine_select_multiple_table_groups, ine_select_multiple_values, ine_select_multiple_table_data
+
+## Engineering & Quality Tools
+
+- **ITV de Código** (v1.12.0) — Web: https://github.com/20Luisma/itv-calidad | stdio: `npx -y itv-calidad --mcp` | Repo: https://github.com/20Luisma/itv-calidad | Tools: run_itv, list_itv_stations, get_security_checklist, prepare_domain_invariant_audit
+- **Simulador de Margen IA** (v1.0.0) — Web: https://margen.creawebes.com | Repo: https://github.com/20Luisma/margen-ia
+
+## Disclaimer
+
+All projects listed here are independent, unofficial open-source tools by CREAWEBES (MIT License). Official data is fetched from public authorities (CC BY 4.0) without personal user tracking, paid keys, or arbitrary rankings.

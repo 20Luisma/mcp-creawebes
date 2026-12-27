@@ -1,0 +1,289 @@
+import { buildClientConfig, copyText } from './configBuilder.js';
+import { I18N } from './i18n.js';
+
+const STORAGE_LANG_KEY = 'mcp-creawebes-lang';
+const STORAGE_THEME_KEY = 'mcp-creawebes-theme';
+
+const state = {
+  lang: 'es',
+  theme: 'dark',
+  entries: [],
+  health: {}
+};
+
+function t(key) {
+  const dict = I18N[state.lang] ?? I18N.es;
+  return dict[key] ?? I18N.es[key] ?? key;
+}
+
+function createEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function createExternalLink(href, label, className) {
+  const link = createEl('a', className, label);
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function getBadgeInfo(entry) {
+  if (!entry.healthSlug) {
+    return { text: t('badgeLocal'), cls: 'card-badge' };
+  }
+  const status = state.health[entry.healthSlug];
+  if (status === 'live') {
+    return { text: t('badgeLive'), cls: 'card-badge is-live' };
+  }
+  if (status === 'offline') {
+    return { text: t('badgeOffline'), cls: 'card-badge is-offline' };
+  }
+  return { text: t('badgeChecking'), cls: 'card-badge' };
+}
+
+function buildCardActions(entry) {
+  const actions = createEl('div', 'card-actions');
+  actions.appendChild(createExternalLink(entry.webUrl, t('btnOpenWeb'), 'btn btn-primary btn-sm'));
+
+  if (entry.transport === 'streamable-http' && entry.mcpUrl) {
+    const copyBtn = createEl('button', 'btn btn-secondary btn-sm', t('btnCopyMcp'));
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await copyText(entry.mcpUrl);
+        copyBtn.textContent = t('copied');
+      } catch {
+        copyBtn.textContent = t('copyFailed');
+      }
+      window.setTimeout(() => {
+        copyBtn.textContent = t('btnCopyMcp');
+      }, 1800);
+    });
+    actions.appendChild(copyBtn);
+  } else if (entry.transport === 'stdio' && entry.stdioCommand && entry.stdioArgs) {
+    const cmd = `${entry.stdioCommand} ${entry.stdioArgs.join(' ')}`;
+    const copyBtn = createEl('button', 'btn btn-secondary btn-sm', t('btnCopyStdio'));
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await copyText(cmd);
+        copyBtn.textContent = t('copied');
+      } catch {
+        copyBtn.textContent = t('copyFailed');
+      }
+      window.setTimeout(() => {
+        copyBtn.textContent = t('btnCopyStdio');
+      }, 1800);
+    });
+    actions.appendChild(copyBtn);
+  }
+
+  if (entry.registryUrl) {
+    actions.appendChild(createExternalLink(entry.registryUrl, t('btnRegistry'), 'btn btn-ghost btn-sm'));
+  }
+  if (entry.glamaUrl) {
+    actions.appendChild(createExternalLink(entry.glamaUrl, t('btnGlama'), 'btn btn-ghost btn-sm'));
+  }
+  if (entry.upstreamMcpUrl) {
+    actions.appendChild(createExternalLink(entry.upstreamMcpUrl, t('btnUpstream'), 'btn btn-ghost btn-sm'));
+  }
+  actions.appendChild(createExternalLink(entry.repoUrl, t('btnGithub'), 'btn btn-ghost btn-sm'));
+  return actions;
+}
+
+function renderCard(entry) {
+  const card = createEl('article', 'hub-card');
+  card.dataset.entryId = entry.id;
+
+  const top = createEl('div', 'card-top');
+  const titleGroup = createEl('div', 'card-title-group');
+  titleGroup.appendChild(createEl('h3', '', entry.name));
+  titleGroup.appendChild(createEl('p', 'card-meta', `v${entry.version} · ${entry.transport}`));
+  const badgeInfo = getBadgeInfo(entry);
+  const badge = createEl('span', badgeInfo.cls, badgeInfo.text);
+  badge.dataset.badgeFor = entry.healthSlug ?? entry.id;
+  top.append(titleGroup, badge);
+  card.appendChild(top);
+
+  const dict = I18N[state.lang] ?? I18N.es;
+  const descText = dict.descriptions[entry.id] ?? '';
+  card.appendChild(createEl('p', 'card-desc', descText));
+
+  if (entry.sources.length > 0) {
+    const sourceRow = createEl('div', 'tag-row');
+    for (const source of entry.sources) {
+      sourceRow.appendChild(createEl('span', 'tag-chip', source));
+    }
+    card.appendChild(sourceRow);
+  }
+
+  if (entry.tools.length > 0) {
+    const toolsRow = createEl('div', 'tag-row');
+    for (const tool of entry.tools) {
+      toolsRow.appendChild(createEl('span', 'tool-chip', tool));
+    }
+    card.appendChild(toolsRow);
+  }
+
+  card.appendChild(buildCardActions(entry));
+  return card;
+}
+
+function renderCatalog() {
+  const pokerGrid = document.getElementById('poker-grid');
+  const engineeringGrid = document.getElementById('engineering-grid');
+  if (!pokerGrid || !engineeringGrid) return;
+
+  pokerGrid.replaceChildren();
+  engineeringGrid.replaceChildren();
+
+  for (const entry of state.entries) {
+    const target = entry.category === 'poker' ? pokerGrid : engineeringGrid;
+    target.appendChild(renderCard(entry));
+  }
+}
+
+function updateStatusPill() {
+  const pill = document.getElementById('ecosystem-status');
+  if (!pill) return;
+  const slugs = state.entries.map((entry) => entry.healthSlug).filter(Boolean);
+  const checked = slugs.filter((slug) => state.health[slug] !== undefined);
+  if (checked.length === 0) {
+    pill.textContent = t('statusChecking');
+    pill.className = 'status-pill';
+    return;
+  }
+  const okCount = slugs.filter((slug) => state.health[slug] === 'live').length;
+  pill.textContent = t('statusSummary')
+    .replace('{ok}', String(okCount))
+    .replace('{total}', String(slugs.length));
+  pill.className = okCount === slugs.length ? 'status-pill is-ok' : 'status-pill is-warn';
+}
+
+function applyTranslations() {
+  document.documentElement.lang = state.lang;
+  document.title = t('pageTitle');
+
+  const elements = document.querySelectorAll('[data-i18n]');
+  for (const el of elements) {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(key);
+  }
+
+  for (const code of ['es', 'en', 'ca']) {
+    const btn = document.getElementById(`btn-lang-${code}`);
+    if (btn) btn.setAttribute('aria-pressed', String(state.lang === code));
+  }
+
+  const themeBtn = document.getElementById('btn-theme');
+  if (themeBtn) {
+    themeBtn.textContent = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+    themeBtn.setAttribute('aria-pressed', String(state.theme === 'dark'));
+  }
+
+  renderCatalog();
+  updateStatusPill();
+}
+
+function updateConfigPreview() {
+  const output = document.getElementById('mcp-config-output');
+  const formatSelect = document.getElementById('client-format');
+  if (!output || !(formatSelect instanceof HTMLSelectElement)) return;
+
+  const checkboxes = document.querySelectorAll('.checkbox-group input[type="checkbox"]');
+  const selectedIds = [];
+  for (const box of checkboxes) {
+    if (box instanceof HTMLInputElement && box.checked) selectedIds.push(box.value);
+  }
+
+  const format = formatSelect.value === 'vscode' ? 'vscode' : 'standard';
+  output.textContent = buildClientConfig(state.entries, selectedIds, format);
+}
+
+async function checkAllServices() {
+  const slugs = state.entries.map((entry) => entry.healthSlug).filter(Boolean);
+  await Promise.allSettled(
+    slugs.map(async (slug) => {
+      try {
+        const res = await fetch(`/status/${encodeURIComponent(slug)}`);
+        state.health[slug] = res.ok ? 'live' : 'offline';
+      } catch {
+        state.health[slug] = 'offline';
+      }
+    })
+  );
+  renderCatalog();
+  updateStatusPill();
+}
+
+function bindEvents() {
+  for (const code of ['es', 'en', 'ca']) {
+    const btn = document.getElementById(`btn-lang-${code}`);
+    btn?.addEventListener('click', () => {
+      state.lang = code;
+      localStorage.setItem(STORAGE_LANG_KEY, code);
+      applyTranslations();
+    });
+  }
+
+  const themeBtn = document.getElementById('btn-theme');
+  themeBtn?.addEventListener('click', () => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+    applyTranslations();
+  });
+
+  const checkboxes = document.querySelectorAll('.checkbox-group input[type="checkbox"]');
+  for (const box of checkboxes) {
+    box.addEventListener('change', updateConfigPreview);
+  }
+
+  document.getElementById('client-format')?.addEventListener('change', updateConfigPreview);
+
+  const copyBtn = document.getElementById('btn-copy-config');
+  const feedback = document.getElementById('copy-feedback');
+  copyBtn?.addEventListener('click', async () => {
+    const output = document.getElementById('mcp-config-output');
+    if (!output || !output.textContent) return;
+    try {
+      await copyText(output.textContent);
+      if (feedback) feedback.textContent = t('copied');
+    } catch {
+      if (feedback) feedback.textContent = t('copyFailed');
+    }
+    window.setTimeout(() => {
+      if (feedback) feedback.textContent = '';
+    }, 2000);
+  });
+}
+
+async function init() {
+  const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+  if (savedLang && Object.prototype.hasOwnProperty.call(I18N, savedLang)) {
+    state.lang = savedLang;
+  }
+  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+  if (savedTheme === 'light' || savedTheme === 'dark') {
+    state.theme = savedTheme;
+  }
+  document.documentElement.setAttribute('data-theme', state.theme);
+
+  bindEvents();
+  try {
+    const res = await fetch('/data/catalog.json');
+    if (res.ok) state.entries = await res.json();
+  } catch {
+    state.entries = [];
+  }
+
+  applyTranslations();
+  updateConfigPreview();
+  await checkAllServices();
+}
+
+void init();
