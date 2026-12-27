@@ -1,0 +1,57 @@
+server {
+    listen 80;
+    server_name mcp.creawebes.com;
+
+    root /opt/mcp-creawebes/public;
+    index index.html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" always;
+
+    location = /llms.txt {
+        default_type "text/plain; charset=utf-8";
+        try_files $uri =404;
+    }
+
+    location = /status/viviendabcn {
+        proxy_pass http://127.0.0.1:__PORT_VIVIENDABCN__/api/health;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 4s;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location = /status/salut {
+        proxy_pass http://127.0.0.1:__PORT_SALUT__/api/health;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 4s;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location = /status/escola {
+        proxy_pass http://127.0.0.1:__PORT_ESCOLA__/api/health;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 4s;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location = /status/pulso {
+        proxy_pass http://127.0.0.1:__PORT_PULSO__/api/health;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 4s;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location = /status/margen {
+        proxy_pass http://127.0.0.1:__PORT_MARGEN__/api/health;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 4s;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

@@ -1,0 +1,63 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { loadConfig } from '../../src/infrastructure/config.js';
+import { ErrorLogger } from '../../src/infrastructure/logger.js';
+
+const tempDirs: string[] = [];
+
+afterEach(async () => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir) await rm(dir, { recursive: true, force: true });
+  }
+});
+
+describe('loadConfig', () => {
+  it('applies safe defaults and parses valid overrides', () => {
+    const defaults = loadConfig({});
+    expect(defaults.port).toBe(4194);
+    expect(defaults.host).toBe('127.0.0.1');
+    expect(defaults.offlineFixtures).toBe(true);
+
+    const custom = loadConfig({
+      PORT: '5000',
+      HOST: '0.0.0.0',
+      OFFLINE_FIXTURES: 'false',
+      LOG_DIR: '/tmp/custom-logs',
+      SENTRY_DSN: 'https://example@sentry.invalid/1'
+    });
+    expect(custom.port).toBe(5000);
+    expect(custom.host).toBe('0.0.0.0');
+    expect(custom.offlineFixtures).toBe(false);
+    expect(custom.logDir).toBe('/tmp/custom-logs');
+    expect(custom.sentryDsn).toBe('https://example@sentry.invalid/1');
+
+    const invalid = loadConfig({ PORT: '999999', OFFLINE_FIXTURES: 'maybe' });
+    expect(invalid.port).toBe(4194);
+    expect(invalid.offlineFixtures).toBe(true);
+  });
+});
+
+describe('ErrorLogger', () => {
+  it('writes JSONL logs with redacted secrets and stays fail-safe', async () => {
+    const logDir = await mkdtemp(path.join(os.tmpdir(), 'mcp-hub-log-'));
+    tempDirs.push(logDir);
+
+    const logger = new ErrorLogger(logDir, '');
+    logger.info('boot', { token: 'secret-value', ok: true });
+    logger.warn('slow_upstream', { api_key: 'abc' });
+    logger.error('boom', { password: 'pw' });
+
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const content = await readFile(path.join(logDir, 'app.jsonl'), 'utf8');
+    expect(content).not.toContain('secret-value');
+    expect(content).not.toContain('abc');
+    expect(content).not.toContain('pw');
+    expect(content).toContain('[REDACTED]');
+
+    const brokenLogger = new ErrorLogger('/dev/null/impossible-dir', 'dsn');
+    expect(() => brokenLogger.error('ignored', { dsn: 'hidden' })).not.toThrow();
+  });
+});

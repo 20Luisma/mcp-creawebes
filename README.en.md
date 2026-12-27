@@ -1,0 +1,74 @@
+[Español](README.md) | [English]
+
+# MCP · CREAWEBES (`mcp.creawebes.com`)
+
+[![CI](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml/badge.svg)](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml)
+[![Code ITV](https://img.shields.io/badge/Code%20ITV%207%2F7-PASS-16a34a)](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Open Data](https://img.shields.io/badge/Open%20Data-CC%20BY%204.0-0284c7)](https://registry.modelcontextprotocol.io/v0/servers?search=20Luisma)
+
+Interactive, trilingual (**ES / EN / CA**) landing hub for the CREAWEBES Open-Data and **Model Context Protocol (MCP)** ecosystem: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código**, and **Simulador de Margen IA**.
+
+> **Goal:** showcase all four live official-data viewers on a single fast, static, auditable page (**zero paid API keys, zero tracking, zero runtime dependencies**) with a one-click JSON generator to connect MCP servers to Claude, Cursor, VS Code, or Antigravity.
+
+### Quick ecosystem links
+
+| Project | Web | MCP / Official Registry |
+| --- | --- | --- |
+| **Radar Vivienda BCN** | [viviendabcn.creawebes.com](https://viviendabcn.creawebes.com) | [`/mcp`](https://viviendabcn.creawebes.com/mcp) · [Registry](https://registry.modelcontextprotocol.io/v0/servers?search=radar-vivienda-bcn) |
+| **Radar Salut CAT** | [salut.creawebes.com](https://salut.creawebes.com) | [`/mcp`](https://salut.creawebes.com/mcp) · [Registry](https://registry.modelcontextprotocol.io/v0/servers?search=radar-salut-cat) |
+| **Radar Escola CAT** | [escola.creawebes.com](https://escola.creawebes.com) | [`/mcp`](https://escola.creawebes.com/mcp) · [Registry](https://registry.modelcontextprotocol.io/v0/servers?search=radar-escola-cat) |
+| **Pulso Inmobiliario INE** | [pulso.creawebes.com](https://pulso.creawebes.com) | [`es-ine/mcp`](https://github.com/es-ine/mcp) client |
+| **ITV de Código** | [github.com/20Luisma/itv-calidad](https://github.com/20Luisma/itv-calidad) | `npx -y itv-calidad --mcp` · [Glama](https://glama.ai/mcp/servers/20Luisma/itv-calidad) |
+| **Simulador de Margen IA** | [margen.creawebes.com](https://margen.creawebes.com) | Deterministic web app (8 LLMs) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Static Web UI (ES / EN / CA · WCAG AA · CSP 'self')"]
+  NGX["Nginx HTTPS (public/ + /llms.txt + OWASP headers)"]
+  ST["Same-Origin Proxy (/status/:slug)"]
+  APPS["CREAWEBES Services (local /api/health)"]
+  CAT["Typed Catalog (src/domain/catalog.ts -> catalog.json)"]
+
+  UI --> NGX
+  NGX --> ST
+  ST --> APPS
+  CAT --> UI
+```
+
+**Key engineering decisions:**
+- **100% static production (zero PM2 RAM):** Nginx serves `public/` directly from disk with strict `Content-Security-Policy` and `Content-Type: text/plain; charset=utf-8` on `/llms.txt`.
+- **Same-origin `/status/<slug>` proxy:** avoids CORS errors and keeps browser DevTools clean when checking live service status.
+- **Single source of truth:** `src/domain/catalog.ts` enforces `https://` URLs, uniqueness, and exact parity with `public/data/catalog.json` and `public/llms.txt` in unit tests.
+
+## Quick local run (Mac / Linux)
+
+Requirements: **Node.js >= 22 LTS**.
+
+```bash
+git clone https://github.com/20Luisma/mcp-creawebes.git && cd mcp-creawebes && npm ci && npm run build && npm start
+```
+
+Open in your browser: `http://127.0.0.1:4194` (`GET /api/health`, `GET /llms.txt`, `GET /data/catalog.json`).
+
+## Local quality & tests (Code ITV 7/7)
+
+```bash
+npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e && npm run audit:deps
+```
+
+Environment variables live in [`.env.example`](.env.example). Architecture decisions live in [`docs/adr/`](docs/adr/).
+
+## Static VPS deployment (Nginx + Certbot)
+
+Copy [`.env.deploy.example`](.env.deploy.example) to `.env.deploy` (gitignored, `chmod 600`), install [`deploy/nginx-mcp-creawebes.conf.template`](deploy/nginx-mcp-creawebes.conf.template), and validate with:
+
+```bash
+./bin/deploy.sh --dry-run
+```
+
+## Legal notice
+
+`mcp-creawebes` is an independent, unofficial open-source index by CREAWEBES (MIT License). It does not represent any public agency. Linked datasets remain subject to their official portals (CC BY 4.0).
