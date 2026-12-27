@@ -3,13 +3,14 @@
 # MCP · CREAWEBES (`mcp.creawebes.com`)
 
 [![CI](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml/badge.svg)](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live-mcp.creawebes.com-0f766e?logo=googlechrome&logoColor=white)](https://mcp.creawebes.com)
 [![ITV de Código](https://img.shields.io/badge/ITV%207%2F7-APTO-16a34a)](https://github.com/20Luisma/mcp-creawebes/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Open Data](https://img.shields.io/badge/Datos%20Oficiales-CC%20BY%204.0-0284c7)](https://registry.modelcontextprotocol.io/v0/servers?search=20Luisma)
 
 Carta de presentación interactiva y trilingüe (**ES / EN / CA**) del ecosistema Open-Data y servidores **Model Context Protocol (MCP)** de CREAWEBES: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código** y **Simulador de Margen IA**.
 
-> **Objetivo:** reunir en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos y un generador JSON de un clic para conectar los servidores MCP en Claude, Cursor, VS Code o Antigravity.
+> **Producción activa:** **https://mcp.creawebes.com** (índice IA en [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — reúne en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos y un generador JSON de un clic para conectar los servidores MCP en Claude, Cursor, VS Code o Antigravity.
 
 ### Accesos rápidos del ecosistema
 

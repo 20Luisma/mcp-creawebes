@@ -39,9 +39,10 @@ if [[ -z "$DEPLOY_HOST" ]]; then
   exit 1
 fi
 
-SSH_OPTS=(-p "$DEPLOY_PORT" -o StrictHostKeyChecking=accept-new)
+SSH_OPTS=(-p "$DEPLOY_PORT" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new)
 if [[ -n "$DEPLOY_KEY" ]]; then
-  SSH_OPTS+=(-i "$DEPLOY_KEY")
+  KEY_EXPANDED="${DEPLOY_KEY/#\~/$HOME}"
+  SSH_OPTS+=(-i "$KEY_EXPANDED")
 fi
 
 echo "==> [2/3] Sincronizando archivos estáticos hacia ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/public/..."
