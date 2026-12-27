@@ -55,9 +55,21 @@ a:hover {
   margin: 0 auto;
 }
 
+.brand-ribbon {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--accent-vivienda) 0 25%,
+    var(--accent-salut) 25% 50%,
+    var(--accent-escola) 50% 75%,
+    var(--accent-pulso) 75% 100%
+  );
+}
+
 .topbar {
   border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .topbar-inner {
@@ -170,7 +182,8 @@ a:hover {
 }
 
 .hero {
-  padding: 3.75rem 0 2.5rem;
+  padding: 3rem 0 2.25rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .kicker {
@@ -206,8 +219,20 @@ a:hover {
 }
 
 .hero-primary-link {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-sm);
   font-weight: 600;
-  text-decoration-color: var(--text);
+  text-decoration: none;
+  transition: background 120ms ease;
+}
+
+.hero-primary-link:hover {
+  background: var(--ink-hover);
+  text-decoration: none;
 }
 
 .section {
