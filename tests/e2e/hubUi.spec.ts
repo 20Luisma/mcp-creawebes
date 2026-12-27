@@ -45,6 +45,7 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#hero-title')).toContainText('Public data from Spain and Catalonia');
 
+    await expect(page.locator('#btn-lang-ca')).toHaveText('CAT');
     await page.locator('#btn-lang-ca').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
     await expect(page.locator('#hero-title')).toContainText('Dades públiques d’Espanya i Catalunya');
