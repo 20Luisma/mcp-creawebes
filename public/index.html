@@ -1,29 +1,27 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="google" content="notranslate" />
-    <title>MCP · CREAWEBES — Carta de MCPs y datos abiertos oficiales</title>
+    <title>mcp.creawebes.com — Índice de datos abiertos y servidores MCP</title>
     <meta
       name="description"
-      content="Índice interactivo del ecosistema Open-Data y servidores Model Context Protocol (MCP) de CREAWEBES: Vivienda BCN, Salut CAT, Escola CAT, INE e ITV de Código."
+      content="Índice abierto de CREAWEBES con visores web y servidores Model Context Protocol (MCP) sobre datos oficiales de vivienda, salud, educación e INE."
     />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/styles.css" />
     <link rel="stylesheet" href="/css/components.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main-content" data-i18n="skipToContent">Saltar al contenido principal</a>
+    <a class="skip-link" href="#main-content" data-i18n="skipToContent">Saltar al contenido</a>
 
     <header class="topbar" role="banner">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-badge notranslate" translate="no" aria-hidden="true">MCP</span>
-          <div>
-            <p class="brand-title notranslate" translate="no">CREAWEBES · Open MCP Hub</p>
-            <p class="brand-sub" data-i18n="topbarSubtitle">Datos oficiales CC BY 4.0 · Cero claves de pago</p>
-          </div>
+          <p class="brand-title notranslate" translate="no">CREAWEBES</p>
+          <span class="brand-sep" aria-hidden="true">/</span>
+          <span class="brand-host notranslate" translate="no">mcp.creawebes.com</span>
         </div>
         <div class="topbar-actions">
           <div class="lang-switch notranslate" translate="no" role="group" aria-label="Selector de idioma">
@@ -31,11 +29,11 @@
             <button type="button" id="btn-lang-en" class="chip-btn" aria-pressed="false">EN</button>
             <button type="button" id="btn-lang-ca" class="chip-btn" aria-pressed="false">CA</button>
           </div>
-          <button type="button" id="btn-theme" class="chip-btn" aria-pressed="true" data-i18n="themeLight">
-            Claro
+          <button type="button" id="btn-theme" class="chip-btn theme-btn" aria-pressed="false" data-i18n="themeDark">
+            Oscuro
           </button>
           <span id="ecosystem-status" class="status-pill" aria-live="polite" data-i18n="statusChecking">
-            Comprobando servicios...
+            comprobando...
           </span>
         </div>
       </div>
@@ -43,51 +41,25 @@
 
     <main id="main-content" class="container">
       <section class="hero" aria-labelledby="hero-title">
-        <p class="eyebrow" data-i18n="heroEyebrow">ECOSISTEMA OPEN-SOURCE · LICENCIA MIT</p>
-        <h1 id="hero-title" data-i18n="heroTitle">La carta de los MCPs abiertos de CREAWEBES</h1>
+        <p class="kicker" data-i18n="heroKicker">Barcelona · Datos abiertos (CC BY 4.0) y Model Context Protocol</p>
+        <h1 id="hero-title" data-i18n="heroTitle">Datos públicos de España y Catalunya, listos para consultar o conectar a tu IA.</h1>
         <p class="hero-lead" data-i18n="heroLead">
-          Cuatro aplicaciones web con datos públicos oficiales en vivo y servidores Model Context Protocol (MCP) listos para conectar a tu agente de IA, respaldados por auditoría local ITV 7/7.
+          Estas cuatro aplicaciones y sus dos herramientas de soporte cruzan registros oficiales en vivo sin cuentas, sin rastreo y sin claves de pago. Cada servidor MCP se puede usar directo desde el navegador o desde Claude, Cursor, VS Code y Antigravity.
         </p>
-        <div class="hero-cta">
-          <a id="cta-connect" class="btn btn-primary" href="#config-section" data-i18n="ctaConnect">
-            Conectar los MCPs en 10 s
+        <div class="hero-links">
+          <a id="cta-connect" class="hero-primary-link" href="#config-section" data-i18n="ctaConnect">
+            Ir a la configuración JSON ↓
           </a>
-          <a class="btn btn-secondary" href="/llms.txt" data-i18n="ctaLlms">Ver índice llms.txt</a>
-          <a
-            class="btn btn-ghost"
-            href="https://github.com/20Luisma"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-i18n="ctaGithub"
-          >
-            GitHub (@20Luisma)
-          </a>
-        </div>
-        <div class="kpi-grid" aria-label="Resumen del ecosistema">
-          <div class="kpi-card">
-            <span class="kpi-value">3</span>
-            <span class="kpi-label" data-i18n="kpiRegistry">MCPs en Official Registry</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-value">5</span>
-            <span class="kpi-label" data-i18n="kpiWebApps">Apps web en producción</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-value">11</span>
-            <span class="kpi-label" data-i18n="kpiTools">Herramientas MCP remotas</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-value">0 €</span>
-            <span class="kpi-label" data-i18n="kpiCost">Claves API y rastreo</span>
-          </div>
+          <a href="/llms.txt" data-i18n="ctaLlms">llms.txt</a>
+          <a href="https://github.com/20Luisma" target="_blank" rel="noopener noreferrer">GitHub @20Luisma</a>
         </div>
       </section>
 
       <section id="poker-section" class="section" aria-labelledby="poker-heading">
         <div class="section-head">
-          <h2 id="poker-heading" data-i18n="pokerHeading">El póker Open-Data y MCP</h2>
+          <h2 id="poker-heading" data-i18n="pokerHeading">Servicios con datos oficiales</h2>
           <p class="section-sub" data-i18n="pokerSub">
-            Vivienda, salud, educación e indicadores del INE conectados a fuentes oficiales sin rankings ni cajas negras.
+            Vivienda en Barcelona, salud y educación en Catalunya, e indicadores municipales del INE.
           </p>
         </div>
         <div id="poker-grid" class="cards-grid"></div>
@@ -95,15 +67,15 @@
 
       <section id="config-section" class="section config-panel" aria-labelledby="config-heading">
         <div class="section-head">
-          <h2 id="config-heading" data-i18n="configHeading">Conecta el póker a tu agente de IA en 10 segundos</h2>
+          <h2 id="config-heading" data-i18n="configHeading">Configuración para clientes MCP</h2>
           <p class="section-sub" data-i18n="configSub">
-            Selecciona los servidores que necesitas y copia el bloque JSON listo para Claude, Cursor, VS Code o Antigravity.
+            Marca los servidores que quieras añadir y copia el bloque en tu archivo de configuración local.
           </p>
         </div>
 
         <div class="config-controls">
           <fieldset class="checkbox-group">
-            <legend data-i18n="configSelectLegend">Servidores incluidos</legend>
+            <legend data-i18n="configSelectLegend">Servidores</legend>
             <label class="check-item" for="chk-radar-vivienda-bcn">
               <input id="chk-radar-vivienda-bcn" type="checkbox" value="radar-vivienda-bcn" checked />
               <span>Radar Vivienda BCN</span>
@@ -118,12 +90,12 @@
             </label>
             <label class="check-item" for="chk-itv-calidad">
               <input id="chk-itv-calidad" type="checkbox" value="itv-calidad" />
-              <span>ITV de Código (stdio local)</span>
+              <span>ITV de Código (stdio)</span>
             </label>
           </fieldset>
 
           <div class="format-box">
-            <label for="client-format" data-i18n="configFormatLabel">Formato de configuración</label>
+            <label for="client-format" data-i18n="configFormatLabel">Formato</label>
             <select id="client-format">
               <option value="standard" data-i18n="formatStandard">Estándar (mcpServers)</option>
               <option value="vscode" data-i18n="formatVscode">VS Code (servers)</option>
@@ -147,51 +119,25 @@
 
       <section id="engineering-section" class="section" aria-labelledby="engineering-heading">
         <div class="section-head">
-          <h2 id="engineering-heading" data-i18n="engineeringHeading">Ingeniería y calidad transversal</h2>
+          <h2 id="engineering-heading" data-i18n="engineeringHeading">Herramientas de soporte</h2>
           <p class="section-sub" data-i18n="engineeringSub">
-            Herramientas abiertas que auditan la seguridad, los tests y el coste real de tokens de todo el ecosistema.
+            Utilidades independientes para revisar calidad técnica antes de publicar y estimar coste de tokens.
           </p>
         </div>
         <div id="engineering-grid" class="cards-grid"></div>
       </section>
 
-      <section id="principles-section" class="section" aria-labelledby="principles-heading">
-        <div class="section-head">
-          <h2 id="principles-heading" data-i18n="principlesHeading">Principios del ecosistema</h2>
-        </div>
-        <div class="principles-grid">
-          <article class="principle-card">
-            <h3 data-i18n="prin1Title">Datos oficiales CC BY 4.0</h3>
-            <p data-i18n="prin1Body">
-              Todas las cifras proceden de portales públicos verificables (Open Data BCN, Transparència Catalunya, Catastro, INCASÒL e INEbase).
-            </p>
-          </article>
-          <article class="principle-card">
-            <h3 data-i18n="prin2Title">Privacidad RGPD y 0 rastreo</h3>
-            <p data-i18n="prin2Body">
-              Sin cookies publicitarias, sin cuentas obligatorias y sin exponer nombres ni datos personales de terceros.
-            </p>
-          </article>
-          <article class="principle-card">
-            <h3 data-i18n="prin3Title">Sin rankings ni cajas negras</h3>
-            <p data-i18n="prin3Body">
-              Los visores muestran contexto objetivo y fórmulas transparentes en orden alfabético, nunca puntuaciones arbitrarias.
-            </p>
-          </article>
-          <article class="principle-card">
-            <h3 data-i18n="prin4Title">Open-source MIT + ITV 7/7</h3>
-            <p data-i18n="prin4Body">
-              Código auditable con TypeScript estricto, pruebas E2E, 0 CVEs y comprobación automática antes de cada publicación.
-            </p>
-          </article>
-        </div>
+      <section id="method-note" class="method-note" aria-label="Nota metodológica">
+        <p data-i18n="methodNote">
+          Todas las cifras provienen de portales públicos bajo licencia CC BY 4.0 (Open Data BCN, Transparència Catalunya, Catastro, INCASÒL e INEbase). Los visores ordenan los resultados alfabéticamente sin elaborar rankings, no utilizan cookies de rastreo ni exponen datos personales, y el código fuente está publicado bajo licencia MIT con comprobación automática ITV de Código.
+        </p>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="container footer-inner">
         <p data-i18n="footerDisclaimer">
-          Aviso legal: mcp.creawebes.com es un índice independiente y open-source de CREAWEBES (licencia MIT). No representa ni sustituye a ningún organismo oficial.
+          Proyecto independiente de Martín (CREAWEBES). No representa ni sustituye a ningún organismo público.
         </p>
         <p class="footer-links">
           <a href="/llms.txt">llms.txt</a>
@@ -200,7 +146,7 @@
           <span aria-hidden="true">·</span>
           <a href="https://registry.modelcontextprotocol.io/v0/servers?search=20Luisma" target="_blank" rel="noopener noreferrer">Official MCP Registry</a>
           <span aria-hidden="true">·</span>
-          <a href="https://github.com/20Luisma/mcp-creawebes" target="_blank" rel="noopener noreferrer">GitHub (MIT)</a>
+          <a href="https://github.com/20Luisma/mcp-creawebes" target="_blank" rel="noopener noreferrer">github.com/20Luisma/mcp-creawebes</a>
         </p>
       </div>
     </footer>
