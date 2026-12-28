@@ -7,10 +7,10 @@ import {
 } from '../../src/domain/mcpTools.js';
 
 describe('MCP_TOOLS definition and validation', () => {
-  it('defines 14 unique read-only tools routed across the 4 services and composite', () => {
-    expect(MCP_TOOLS).toHaveLength(14);
+  it('defines 17 unique read-only tools routed across the 4 services, composite, and explorer', () => {
+    expect(MCP_TOOLS).toHaveLength(17);
     const names = MCP_TOOLS.map((tool) => tool.name);
-    expect(new Set(names).size).toBe(14);
+    expect(new Set(names).size).toBe(17);
 
     for (const tool of MCP_TOOLS) {
       expect(tool.annotations.readOnlyHint).toBe(true);
@@ -45,5 +45,21 @@ describe('MCP_TOOLS definition and validation', () => {
 
     expect(validateToolArguments('buscar_municipios_ine', { q: 'Bar', limit: 50 }).ok).toBe(true);
     expect(validateToolArguments('buscar_municipios_ine', { q: 123 }).ok).toBe(false);
+
+    expect(validateToolArguments('listar_series_catalunya', { ambito: 'salut' }).ok).toBe(true);
+    expect(validateToolArguments('listar_series_catalunya', { ambito: 'otros' }).ok).toBe(false);
+    expect(
+      validateToolArguments('consultar_serie_catalunya', {
+        serie_id: 'incasol_lloguer_municipis',
+        columnas: ['nom_territori'],
+        limit: 10
+      }).ok
+    ).toBe(true);
+    expect(
+      validateToolArguments('consultar_serie_catalunya', {
+        serie_id: 'incasol_lloguer_municipis',
+        columnas: 'not-array'
+      }).ok
+    ).toBe(false);
   });
 });

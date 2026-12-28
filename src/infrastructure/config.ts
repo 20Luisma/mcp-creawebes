@@ -16,7 +16,9 @@ export interface AppConfig {
   readonly mcpIneTimeoutMs: number;
   readonly mcpRateLimitMax: number;
   readonly mcpIneRateLimitMax: number;
+  readonly mcpExplorerRateLimitMax: number;
   readonly mcpRateLimitWindowMs: number;
+  readonly mcpSocrataBaseUrl: string;
 }
 
 function parseBoundedInt(
@@ -76,6 +78,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mcpIneTimeoutMs: parseBoundedInt(env['MCP_INE_TIMEOUT_MS'], 15_000, 500, 60_000),
     mcpRateLimitMax: parseBoundedInt(env['MCP_RATE_LIMIT_MAX'], 60, 1, 1_000),
     mcpIneRateLimitMax: parseBoundedInt(env['MCP_INE_RATE_LIMIT_MAX'], 12, 1, 200),
-    mcpRateLimitWindowMs: parseBoundedInt(env['MCP_RATE_LIMIT_WINDOW_MS'], 60_000, 1_000, 3_600_000)
+    mcpExplorerRateLimitMax: parseBoundedInt(env['MCP_EXPLORER_RATE_LIMIT_MAX'], 15, 1, 200),
+    mcpRateLimitWindowMs: parseBoundedInt(env['MCP_RATE_LIMIT_WINDOW_MS'], 60_000, 1_000, 3_600_000),
+    mcpSocrataBaseUrl: parseUrl(
+      env['MCP_SOCRATA_BASE_URL'],
+      'https://analisi.transparenciacatalunya.cat'
+    )
   };
 }

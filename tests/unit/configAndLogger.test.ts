@@ -43,17 +43,21 @@ describe('loadConfig', () => {
     expect(mcpDefaults.mcpIneTimeoutMs).toBe(15_000);
     expect(mcpDefaults.mcpRateLimitMax).toBe(60);
     expect(mcpDefaults.mcpIneRateLimitMax).toBe(12);
+    expect(mcpDefaults.mcpExplorerRateLimitMax).toBe(15);
+    expect(mcpDefaults.mcpSocrataBaseUrl).toBe('https://analisi.transparenciacatalunya.cat');
 
     const mcpCustom = loadConfig({
       MCP_UPSTREAM_ESCOLA_URL: 'http://127.0.0.1:4999/mcp/',
       MCP_UPSTREAM_PULSO_URL: 'ftp://invalid.example',
       MCP_RATE_LIMIT_MAX: '25',
-      MCP_INE_RATE_LIMIT_MAX: '5'
+      MCP_INE_RATE_LIMIT_MAX: '5',
+      MCP_EXPLORER_RATE_LIMIT_MAX: '9'
     });
     expect(mcpCustom.mcpEscolaUrl).toBe('http://127.0.0.1:4999/mcp');
     expect(mcpCustom.mcpPulsoUrl).toBe('http://127.0.0.1:4180');
     expect(mcpCustom.mcpRateLimitMax).toBe(25);
     expect(mcpCustom.mcpIneRateLimitMax).toBe(5);
+    expect(mcpCustom.mcpExplorerRateLimitMax).toBe(9);
   });
 });
 
