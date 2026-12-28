@@ -10,7 +10,14 @@
 
 Carta de presentación interactiva y trilingüe (**ES / EN / CA**) del ecosistema Open-Data y servidores **Model Context Protocol (MCP)** de CREAWEBES: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código** y **Simulador de Margen IA**.
 
-> **Producción activa:** **https://mcp.creawebes.com** (índice IA en [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — reúne en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos y un generador JSON de un clic para conectar los servidores MCP en Claude, Cursor, VS Code o Antigravity.
+> **Producción activa:** **https://mcp.creawebes.com** (índice IA en [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — reúne en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos, un generador JSON de un clic (modo unificado o individual) y el gateway Meta-MCP de solo lectura en `POST /mcp`.
+
+### Gateway Meta-MCP unificado (`POST /mcp`)
+
+El gateway `https://mcp.creawebes.com/mcp` expone **14 herramientas de solo lectura (`readOnlyHint: true`)** sobre Streamable HTTP JSON-RPC 2.0 con CORS habilitado, enrutando hacia los servicios locales por `127.0.0.1` sin duplicar lógica ni cachés:
+- **Radar Vivienda BCN** (4 herramientas), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2) y la herramienta compuesta **`analizar_zona_catalunya`** (`Promise.allSettled`).
+- **`itv-calidad`** permanece estrictamente en transporte local (`stdio`) por requerir acceso al repositorio local del usuario.
+- **Trade-off de tokens:** una sola URL facilita la conexión, aunque cargar las 14 definiciones consume más tokens de esquema que conectar únicamente un servidor individual (3–4 herramientas). El generador de la interfaz permite elegir ambos modos.
 
 ### Accesos rápidos del ecosistema
 
@@ -28,19 +35,25 @@ Carta de presentación interactiva y trilingüe (**ES / EN / CA**) del ecosistem
 ```mermaid
 flowchart LR
   UI["Web Estática (ES / EN / CA · WCAG AA · CSP 'self')"]
+  CLIENT["Clientes IA (Claude / Cursor / VS Code / Antigravity)"]
   NGX["Nginx HTTPS (public/ + /llms.txt + cabeceras OWASP)"]
+  GW["Gateway Meta-MCP (POST /mcp · :4194 · rate limit 2 niveles)"]
   ST["Proxy Same-Origin (/status/:slug)"]
-  APPS["Servicios CREAWEBES (/api/health locales)"]
+  APPS["Servicios CREAWEBES (127.0.0.1: 4180/4182/4190/4192)"]
   CAT["Catálogo Tipado (src/domain/catalog.ts -> catalog.json)"]
 
   UI --> NGX
+  CLIENT --> NGX
+  NGX --> GW
   NGX --> ST
+  GW --> APPS
   ST --> APPS
   CAT --> UI
 ```
 
 **Decisiones técnicas clave:**
-- **Producción 100 % estática (0 RAM en PM2):** Nginx sirve `public/` directamente desde disco con `Content-Security-Policy` estricta y `Content-Type: text/plain; charset=utf-8` para `/llms.txt`.
+- **Proceso único ligero en `:4194`:** `POST /mcp` reutiliza el servidor `node:http` de `mcp-creawebes-feedback` (0 procesos PM2 extra, 0 dependencias de runtime).
+- **Rate limiting en dos niveles:** `60 req/min/IP` general en `/mcp` y `12 req/min/IP` para herramientas que consultan INE (`obtener_ficha_ine_municipio` y `analizar_zona_catalunya`).
 - **Proxy same-origin `/status/<slug>`:** evita errores de CORS y mantiene la consola del navegador limpia al comprobar el estado `LIVE` real de cada servicio.
 - **Fuente única de verdad:** `src/domain/catalog.ts` valida URLs `https://`, unicidad y sincronía exacta con `public/data/catalog.json` y `public/llms.txt` en cada ejecución de Vitest.
 

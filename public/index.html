@@ -100,18 +100,35 @@
           </p>
         </div>
 
+        <div class="config-mode-bar">
+          <div class="mode-switch" role="group" aria-label="Modo de conexión MCP">
+            <button type="button" id="btn-mode-unified" class="mode-btn" aria-pressed="true" data-i18n="modeUnified">
+              1 sola URL unificada
+            </button>
+            <button type="button" id="btn-mode-individual" class="mode-btn" aria-pressed="false" data-i18n="modeIndividual">
+              Servidores individuales
+            </button>
+          </div>
+          <button type="button" id="btn-copy-unified-url" class="mode-url-btn" data-i18n="btnCopyUnifiedUrl">
+            Copiar URL /mcp
+          </button>
+        </div>
+        <p id="config-mode-hint" class="config-mode-hint" data-i18n="modeHintUnified">
+          Conecta Vivienda BCN, Salut CAT, Escola CAT y Pulso INE con una sola URL (14 herramientas de solo lectura). Cambia a servidores individuales si prefieres cargar menos esquemas por sesión.
+        </p>
+
         <div class="config-controls">
           <fieldset class="checkbox-group">
             <legend data-i18n="configSelectLegend">Servidores</legend>
-            <label class="check-item" for="chk-radar-vivienda-bcn">
+            <label class="check-item individual-only" for="chk-radar-vivienda-bcn" hidden>
               <input id="chk-radar-vivienda-bcn" type="checkbox" value="radar-vivienda-bcn" checked />
               <span>Radar Vivienda BCN</span>
             </label>
-            <label class="check-item" for="chk-radar-salut-cat">
+            <label class="check-item individual-only" for="chk-radar-salut-cat" hidden>
               <input id="chk-radar-salut-cat" type="checkbox" value="radar-salut-cat" checked />
               <span>Radar Salut CAT</span>
             </label>
-            <label class="check-item" for="chk-radar-escola-cat">
+            <label class="check-item individual-only" for="chk-radar-escola-cat" hidden>
               <input id="chk-radar-escola-cat" type="checkbox" value="radar-escola-cat" checked />
               <span>Radar Escola CAT</span>
             </label>

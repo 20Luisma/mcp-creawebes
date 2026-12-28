@@ -260,6 +260,55 @@
   border-color: #dfd9cc;
 }
 
+.config-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.mode-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mode-btn,
+.mode-url-btn {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-dark-border);
+  background: transparent;
+  color: var(--panel-dark-muted);
+  cursor: pointer;
+}
+
+.mode-btn[aria-pressed='true'] {
+  background: #f3f0e8;
+  color: #161615;
+  border-color: #f3f0e8;
+}
+
+.mode-url-btn:hover,
+.mode-btn:hover {
+  border-color: #f3f0e8;
+}
+
+.config-mode-hint {
+  margin: 0 0 1.05rem;
+  font-size: 0.86rem;
+  color: var(--panel-dark-muted);
+  max-width: 68ch;
+}
+
+.check-item[hidden] {
+  display: none;
+}
+
 .config-controls {
   display: flex;
   flex-wrap: wrap;

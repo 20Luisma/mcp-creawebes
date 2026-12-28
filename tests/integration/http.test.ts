@@ -12,6 +12,8 @@ async function startServer(options?: {
   offlineFixtures?: boolean;
   fetchImpl?: typeof fetch;
   rateLimiter?: FeedbackRateLimiter;
+  mcpRateLimiter?: FeedbackRateLimiter;
+  mcpIneRateLimiter?: FeedbackRateLimiter;
   trustProxy?: boolean;
 }) {
   const config = loadConfig({
@@ -25,7 +27,9 @@ async function startServer(options?: {
     logger,
     publicDir: path.resolve(process.cwd(), 'public'),
     ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
-    ...(options?.rateLimiter ? { rateLimiter: options.rateLimiter } : {})
+    ...(options?.rateLimiter ? { rateLimiter: options.rateLimiter } : {}),
+    ...(options?.mcpRateLimiter ? { mcpRateLimiter: options.mcpRateLimiter } : {}),
+    ...(options?.mcpIneRateLimiter ? { mcpIneRateLimiter: options.mcpIneRateLimiter } : {})
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   servers.push(server);
@@ -173,5 +177,104 @@ describe('HTTP server integration', () => {
     });
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('handles OPTIONS/POST /mcp JSON-RPC 2.0, CORS, size cap, and dual-tier rate limits', async () => {
+    const baseUrl = await startServer({
+      offlineFixtures: true,
+      trustProxy: true,
+      mcpRateLimiter: new FeedbackRateLimiter(6, 60_000),
+      mcpIneRateLimiter: new FeedbackRateLimiter(1, 60_000)
+    });
+
+    const preflight = await fetch(`${baseUrl}/mcp`, { method: 'OPTIONS' });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('*');
+
+    expect((await fetch(`${baseUrl}/mcp`, { method: 'GET' })).status).toBe(405);
+
+    const badType = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', 'X-Forwarded-For': '10.0.1.1' },
+      body: '{}'
+    });
+    expect(badType.status).toBe(415);
+
+    const badJson = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.2' },
+      body: '{bad'
+    });
+    expect(badJson.status).toBe(400);
+    expect(((await badJson.json()) as { error: { code: number } }).error.code).toBe(-32700);
+
+    const oversized = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.3' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', pad: 'x'.repeat(17_000) })
+    });
+    expect(oversized.status).toBe(413);
+
+    const init = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
+    });
+    expect(init.status).toBe(200);
+    expect(init.headers.get('access-control-allow-origin')).toBe('*');
+
+    const notify = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })
+    });
+    expect(notify.status).toBe(202);
+
+    const list = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+    });
+    expect(list.status).toBe(200);
+    const listBody = (await list.json()) as { result: { tools: unknown[] } };
+    expect(listBody.result.tools).toHaveLength(14);
+
+    const ineOk = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'obtener_ficha_ine_municipio', arguments: { municipio: '08019' } }
+      })
+    });
+    expect(ineOk.status).toBe(200);
+
+    const ineLimited = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'analizar_zona_catalunya', arguments: { municipio: 'Barcelona' } }
+      })
+    });
+    expect(ineLimited.status).toBe(429);
+
+    const globalLimited = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'ping' })
+    });
+    expect(globalLimited.status).toBe(200);
+
+    const globalBlocked = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'ping' })
+    });
+    expect(globalBlocked.status).toBe(429);
   });
 });

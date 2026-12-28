@@ -1,6 +1,10 @@
 export type McpTransport = 'streamable-http' | 'stdio' | 'upstream-client' | 'web-only';
 export type HubCategory = 'poker' | 'engineering';
 export type McpClientFormat = 'standard' | 'vscode';
+export type McpConfigMode = 'unified' | 'individual';
+
+export const UNIFIED_GATEWAY_ID = 'creawebes';
+export const UNIFIED_GATEWAY_URL = 'https://mcp.creawebes.com/mcp';
 
 export interface HubEntry {
   readonly id: string;
@@ -227,6 +231,32 @@ export function buildMcpConfigJson(
   return JSON.stringify({ [rootKey]: map }, null, 2);
 }
 
+export function buildUnifiedMcpConfigJson(
+  format: McpClientFormat = 'standard',
+  includeItvStdio = false,
+  entries: readonly HubEntry[] = HUB_CATALOG
+): string {
+  const map: Record<string, Record<string, unknown>> = {
+    [UNIFIED_GATEWAY_ID]:
+      format === 'vscode'
+        ? { type: 'http', url: UNIFIED_GATEWAY_URL }
+        : { url: UNIFIED_GATEWAY_URL }
+  };
+
+  if (includeItvStdio) {
+    const itv = entries.find((entry) => entry.id === 'itv-calidad');
+    if (itv?.stdioCommand && itv.stdioArgs?.length) {
+      map[itv.id] =
+        format === 'vscode'
+          ? { type: 'stdio', command: itv.stdioCommand, args: [...itv.stdioArgs] }
+          : { command: itv.stdioCommand, args: [...itv.stdioArgs] };
+    }
+  }
+
+  const rootKey = format === 'vscode' ? 'servers' : 'mcpServers';
+  return JSON.stringify({ [rootKey]: map }, null, 2);
+}
+
 export function renderLlmsTxt(entries: readonly HubEntry[] = HUB_CATALOG): string {
   const poker = entries.filter((entry) => entry.category === 'poker');
   const engineering = entries.filter((entry) => entry.category === 'engineering');
@@ -237,6 +267,7 @@ export function renderLlmsTxt(entries: readonly HubEntry[] = HUB_CATALOG): strin
     '> Public index of open-data web applications and Model Context Protocol (MCP) servers maintained by CREAWEBES (MIT License, official CC BY 4.0 sources, zero paid API keys, zero user tracking).',
     '',
     '- Hub URL: https://mcp.creawebes.com',
+    `- Unified Meta-MCP Gateway: POST ${UNIFIED_GATEWAY_URL} (Streamable HTTP JSON-RPC 2.0, 14 read-only tools across Vivienda BCN, Salut CAT, Escola CAT, Pulso INE + composite analizar_zona_catalunya)`,
     '- Source Code (MIT): https://github.com/20Luisma/mcp-creawebes',
     '- Catalog JSON: https://mcp.creawebes.com/data/catalog.json',
     '- Official MCP Registry namespace: `io.github.20Luisma/*`',
