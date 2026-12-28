@@ -152,4 +152,34 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     await expect(page.locator('#cw-feedback-modal')).toBeHidden();
     expect(consoleErrors).toEqual([]);
   });
+
+  test('navigates to trilingual /legal.html without CSP errors or mobile overflow', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto('/');
+    await page.locator('footer a[href="/legal.html"]').click();
+    await expect(page).toHaveURL(/\/legal\.html$/);
+    await expect(page.locator('#legal-title')).toContainText('Aviso legal');
+
+    await page.locator('#btn-lang-en').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#legal-title')).toContainText('Legal notice');
+
+    await page.locator('#btn-lang-ca').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+    await expect(page.locator('#legal-title')).toContainText('Avís legal');
+
+    await page.locator('#btn-theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const hasOverflow = await page.evaluate<boolean>(
+      'document.documentElement.scrollWidth > window.innerWidth'
+    );
+    expect(hasOverflow).toBe(false);
+    expect(consoleErrors).toEqual([]);
+  });
 });
