@@ -35,13 +35,14 @@ export interface McpToolAnnotations {
 }
 
 export interface McpJsonSchemaProperty {
-  readonly type: 'string' | 'number' | 'integer' | 'boolean';
+  readonly type: 'string' | 'number' | 'integer' | 'boolean' | 'array' | 'object';
   readonly description?: string;
   readonly minLength?: number;
   readonly maxLength?: number;
   readonly minimum?: number;
   readonly maximum?: number;
   readonly enum?: readonly string[];
+  readonly items?: Readonly<Record<string, unknown>>;
 }
 
 export interface McpToolInputSchema {
@@ -70,10 +71,10 @@ export interface McpToolResult {
   readonly isError?: boolean;
 }
 
-export type McpBackendId = 'vivienda' | 'salut' | 'escola' | 'pulso' | 'composite';
+export type McpBackendId = 'vivienda' | 'salut' | 'escola' | 'pulso' | 'composite' | 'explorer';
 
 export const GATEWAY_SERVER_NAME = 'mcp-creawebes';
-export const GATEWAY_SERVER_VERSION = '0.2.0';
+export const GATEWAY_SERVER_VERSION = '0.3.0';
 
 export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = [
   '2025-06-18',
@@ -88,5 +89,8 @@ export const MCP_ATTRIBUTION_TEXT =
 export const MCP_DISCLAIMER_TEXT =
   'Gateway independiente y no oficial de CREAWEBES (licencia MIT). Solo lectura, sin rankings ni datos personales. No representa ni sustituye a ningún organismo público.';
 
+export const ZERO_PII_GUARANTEE =
+  'Zero-PII by Design: allowlist cerrada de 8 series estadísticas agregadas (CC BY 4.0 / Llicència Oberta Catalunya). Cero columnas nominales, cero persistencia y tope de 50 filas.';
+
 export const GATEWAY_INSTRUCTIONS =
-  `${MCP_ATTRIBUTION_TEXT} ${MCP_DISCLAIMER_TEXT} La herramienta local itv-calidad permanece exclusivamente en transporte stdio local.`;
+  `${MCP_ATTRIBUTION_TEXT} ${ZERO_PII_GUARANTEE} ${MCP_DISCLAIMER_TEXT} La herramienta local itv-calidad permanece exclusivamente en transporte stdio local.`;

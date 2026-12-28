@@ -267,7 +267,7 @@ export function renderLlmsTxt(entries: readonly HubEntry[] = HUB_CATALOG): strin
     '> Public index of open-data web applications and Model Context Protocol (MCP) servers maintained by CREAWEBES (MIT License, official CC BY 4.0 sources, zero paid API keys, zero user tracking).',
     '',
     '- Hub URL: https://mcp.creawebes.com',
-    `- Unified Meta-MCP Gateway: POST ${UNIFIED_GATEWAY_URL} (Streamable HTTP JSON-RPC 2.0, 14 read-only tools across Vivienda BCN, Salut CAT, Escola CAT, Pulso INE + composite analizar_zona_catalunya)`,
+    `- Unified Meta-MCP Gateway: POST ${UNIFIED_GATEWAY_URL} (Streamable HTTP JSON-RPC 2.0, 17 read-only tools: 14 domain tools across Vivienda BCN, Salut CAT, Escola CAT, Pulso INE + analizar_zona_catalunya, plus 3 curated Zero-PII statistical explorer tools over 8 verified CC BY 4.0 datasets)`,
     '- Source Code (MIT): https://github.com/20Luisma/mcp-creawebes',
     '- Catalog JSON: https://mcp.creawebes.com/data/catalog.json',
     '- Official MCP Registry namespace: `io.github.20Luisma/*`',

@@ -56,7 +56,7 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     });
     expect(list.status()).toBe(200);
     const listBody = (await list.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listBody.result.tools).toHaveLength(14);
+    expect(listBody.result.tools).toHaveLength(17);
 
     const call = await request.post('/mcp', {
       data: {
@@ -69,6 +69,39 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     expect(call.status()).toBe(200);
     const callBody = (await call.json()) as { result: { isError: boolean } };
     expect(callBody.result.isError).toBe(false);
+
+    const listSeries = await request.post('/mcp', {
+      data: {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'listar_series_catalunya', arguments: {} }
+      }
+    });
+    expect(listSeries.status()).toBe(200);
+    const listSeriesBody = (await listSeries.json()) as {
+      result: { isError: boolean; structuredContent: { total: number } };
+    };
+    expect(listSeriesBody.result.isError).toBe(false);
+    expect(listSeriesBody.result.structuredContent.total).toBe(8);
+
+    const querySeries = await request.post('/mcp', {
+      data: {
+        jsonrpc: '2.0',
+        id: 5,
+        method: 'tools/call',
+        params: {
+          name: 'consultar_serie_catalunya',
+          arguments: { serie_id: 'incasol_lloguer_municipis', limit: 2 }
+        }
+      }
+    });
+    expect(querySeries.status()).toBe(200);
+    const queryBody = (await querySeries.json()) as {
+      result: { isError: boolean; structuredContent: { rowCount: number } };
+    };
+    expect(queryBody.result.isError).toBe(false);
+    expect(queryBody.result.structuredContent.rowCount).toBe(2);
   });
 
   test('switches ES/EN/CA language and light/dark theme', async ({ page }) => {

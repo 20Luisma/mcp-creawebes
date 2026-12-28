@@ -79,7 +79,9 @@ ensure_kv MCP_TIMEOUT_MS 10000
 ensure_kv MCP_INE_TIMEOUT_MS 15000
 ensure_kv MCP_RATE_LIMIT_MAX 60
 ensure_kv MCP_INE_RATE_LIMIT_MAX 12
+ensure_kv MCP_EXPLORER_RATE_LIMIT_MAX 15
 ensure_kv MCP_RATE_LIMIT_WINDOW_MS 60000
+ensure_kv MCP_SOCRATA_BASE_URL https://analisi.transparenciacatalunya.cat
 chmod 600 "\$ENV_PATH"
 
 cd "${DEPLOY_PATH}"

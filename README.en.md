@@ -14,10 +14,11 @@ Interactive, trilingual (**ES / EN / CA**) landing hub for the CREAWEBES Open-Da
 
 ### Unified Meta-MCP Gateway (`POST /mcp`)
 
-The `https://mcp.creawebes.com/mcp` gateway exposes **14 read-only tools (`readOnlyHint: true`)** over Streamable HTTP JSON-RPC 2.0 with CORS enabled, routing locally over `127.0.0.1` without duplicating business logic or caches:
-- **Radar Vivienda BCN** (4 tools), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2), and the composite **`analizar_zona_catalunya`** tool (`Promise.allSettled`).
+The `https://mcp.creawebes.com/mcp` gateway exposes **17 read-only tools (`readOnlyHint: true`)** over Streamable HTTP JSON-RPC 2.0 with CORS enabled, routing locally over `127.0.0.1` without duplicating business logic or caches:
+- **14 direct domain tools:** **Radar Vivienda BCN** (4), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2), and the composite **`analizar_zona_catalunya`** tool (`Promise.allSettled`).
+- **3 curated statistical explorer tools (`Zero-PII by Design`):** `listar_series_catalunya`, `inspeccionar_serie_catalunya`, and `consultar_serie_catalunya` locked to a Git-audited allowlist of **8 official aggregated datasets** (SIVIC infections/vaccination, CatSalut ABS, INCASÒL rent, address-free ICAEN energy, Educació compulsory/post-compulsory, and XVPCA air quality) with a strict SoQL builder, `limit <= 50`, zero persistence, and dynamic CC BY 4.0 attribution.
 - **`itv-calidad`** remains strictly local (`stdio`) because it inspects the user's local repository.
-- **Token trade-off:** a single URL simplifies setup, while loading all 14 tool schemas uses more context tokens than connecting a single individual server (3–4 tools). The UI config generator supports both modes.
+- **Token trade-off:** a single URL simplifies setup, while loading all 17 tool schemas uses more context tokens than connecting a single individual server (3–4 tools). The UI config generator supports both modes.
 
 ### Quick ecosystem links
 
@@ -53,7 +54,7 @@ flowchart LR
 
 **Key engineering decisions:**
 - **Single lightweight Node process on `:4194`:** `POST /mcp` shares the existing `mcp-creawebes-feedback` HTTP server (zero extra PM2 processes, zero runtime dependencies).
-- **Two-tier rate limiting:** `60 req/min/IP` globally on `/mcp` and `12 req/min/IP` on INE-backed tools (`obtener_ficha_ine_municipio` and `analizar_zona_catalunya`).
+- **Three-tier rate limiting:** `60 req/min/IP` globally on `/mcp`, `15 req/min/IP` on the curated Zero-PII statistical explorer, and `12 req/min/IP` on INE-backed tools (`obtener_ficha_ine_municipio` and `analizar_zona_catalunya`).
 - **Same-origin `/status/<slug>` proxy:** avoids CORS errors and keeps browser DevTools clean when checking live service status.
 - **Single source of truth:** `src/domain/catalog.ts` enforces `https://` URLs, uniqueness, and exact parity with `public/data/catalog.json` and `public/llms.txt` in unit tests.
 

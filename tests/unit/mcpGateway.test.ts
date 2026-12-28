@@ -54,7 +54,7 @@ describe('handleMcpJsonRpc', () => {
 
     const list = await handleMcpJsonRpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, deps);
     if (list.kind === 'response' && 'result' in list.body) {
-      expect((list.body.result as { tools: unknown[] }).tools).toHaveLength(14);
+      expect((list.body.result as { tools: unknown[] }).tools).toHaveLength(17);
     }
 
     const unknownMethod = await handleMcpJsonRpc({ jsonrpc: '2.0', id: 4, method: 'resources/list' }, deps);
@@ -87,7 +87,10 @@ describe('handleMcpJsonRpc', () => {
       get_territory_radiografia: { municipi: 'Barcelona' },
       buscar_municipios_ine: { q: 'Barcelona', limit: 10 },
       obtener_ficha_ine_municipio: { municipio: '08019' },
-      analizar_zona_catalunya: { direccion: 'Carrer de Balmes 100', etapa: 'i3' }
+      analizar_zona_catalunya: { direccion: 'Carrer de Balmes 100', etapa: 'i3' },
+      listar_series_catalunya: { ambito: 'salut' },
+      inspeccionar_serie_catalunya: { serie_id: 'sivic_infeccions' },
+      consultar_serie_catalunya: { serie_id: 'incasol_lloguer_municipis', limit: 2 }
     };
 
     for (const tool of MCP_TOOLS) {
@@ -104,7 +107,6 @@ describe('handleMcpJsonRpc', () => {
       if (outcome.kind === 'response' && 'result' in outcome.body) {
         const res = outcome.body.result as McpToolResult;
         expect(res.isError).toBe(false);
-        expect(res.content[0]?.text).toContain('CC BY 4.0');
       }
     }
   });

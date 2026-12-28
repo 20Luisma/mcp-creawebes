@@ -6,6 +6,7 @@ import type { AppConfig } from '../../infrastructure/config.js';
 import type { ErrorLogger } from '../../infrastructure/logger.js';
 import { HttpMcpUpstreamClient, type McpUpstreamClient } from '../../infrastructure/mcpUpstreams.js';
 import { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
+import { HttpSocrataExplorerClient, type SocrataExplorerClient } from '../../infrastructure/socrataExplorer.js';
 import { handleFeedbackPost } from './feedbackHandler.js';
 import { handleMcpHttpRequest } from './mcpHandler.js';
 
@@ -17,7 +18,9 @@ export interface HttpServerDeps {
   readonly rateLimiter?: FeedbackRateLimiter;
   readonly mcpRateLimiter?: FeedbackRateLimiter;
   readonly mcpIneRateLimiter?: FeedbackRateLimiter;
+  readonly mcpExplorerRateLimiter?: FeedbackRateLimiter;
   readonly mcpUpstreamClient?: McpUpstreamClient;
+  readonly socrataExplorerClient?: SocrataExplorerClient;
 }
 
 const HEALTH_TIMEOUT_MS = 3_500;
@@ -105,7 +108,9 @@ interface RuntimeLimiters {
   readonly feedback: FeedbackRateLimiter;
   readonly mcp: FeedbackRateLimiter;
   readonly mcpIne: FeedbackRateLimiter;
+  readonly mcpExplorer: FeedbackRateLimiter;
   readonly mcpUpstream: McpUpstreamClient;
+  readonly socrataExplorer: SocrataExplorerClient;
 }
 
 async function handleRequest(
@@ -122,8 +127,10 @@ async function handleRequest(
       config: deps.config,
       logger: deps.logger,
       upstreamClient: limiters.mcpUpstream,
+      explorerClient: limiters.socrataExplorer,
       rateLimiter: limiters.mcp,
       ineRateLimiter: limiters.mcpIne,
+      explorerRateLimiter: limiters.mcpExplorer,
       applySecurityHeaders
     });
     return;
@@ -202,9 +209,15 @@ export function createHttpServer(deps: HttpServerDeps): http.Server {
     mcpIne:
       deps.mcpIneRateLimiter ??
       new FeedbackRateLimiter(deps.config.mcpIneRateLimitMax, deps.config.mcpRateLimitWindowMs),
+    mcpExplorer:
+      deps.mcpExplorerRateLimiter ??
+      new FeedbackRateLimiter(deps.config.mcpExplorerRateLimitMax, deps.config.mcpRateLimitWindowMs),
     mcpUpstream:
       deps.mcpUpstreamClient ??
-      new HttpMcpUpstreamClient(deps.config, deps.logger, deps.fetchImpl)
+      new HttpMcpUpstreamClient(deps.config, deps.logger, deps.fetchImpl),
+    socrataExplorer:
+      deps.socrataExplorerClient ??
+      new HttpSocrataExplorerClient(deps.config, deps.logger, deps.fetchImpl)
   };
   return http.createServer((req, res) => {
     void handleRequest(req, res, deps, limiters).catch((err: unknown) => {
