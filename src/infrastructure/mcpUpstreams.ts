@@ -6,6 +6,7 @@ import {
 } from '../domain/mcpTypes.js';
 import type { AppConfig } from './config.js';
 import type { ErrorLogger } from './logger.js';
+import { postJsonViaNodeHttp, type NodeHttpResponse } from './nodeHttpRequest.js';
 
 export type McpHttpBackend = 'vivienda' | 'salut' | 'escola';
 export type PulsoToolName = 'buscar_municipios_ine' | 'obtener_ficha_ine_municipio';
@@ -136,6 +137,7 @@ function resolveTerritorioMatch(
 
 /** Native HTTP client that routes gateway tool calls to local loopback services. */
 export class HttpMcpUpstreamClient implements McpUpstreamClient {
+  private readonly customFetch: typeof fetch | undefined;
   private readonly fetchFn: typeof fetch;
   private readonly backendUrls: Readonly<Record<McpHttpBackend, string>>;
 
@@ -144,11 +146,30 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     private readonly logger: ErrorLogger,
     fetchImpl?: typeof fetch
   ) {
+    this.customFetch = fetchImpl;
     this.fetchFn = fetchImpl ?? fetch;
     this.backendUrls = {
       vivienda: config.mcpViviendaUrl,
       salut: config.mcpSalutUrl,
       escola: config.mcpEscolaUrl
+    };
+  }
+
+  private async sendMcpWithFetch(endpoint: string, payload: string): Promise<NodeHttpResponse> {
+    const response = await this.customFetch!(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream'
+      },
+      body: payload,
+      signal: AbortSignal.timeout(this.config.mcpTimeoutMs)
+    });
+    return {
+      ok: response.ok,
+      status: response.status,
+      contentType: response.headers.get('content-type') ?? '',
+      text: await response.text()
     };
   }
 
@@ -158,29 +179,23 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     args: Record<string, unknown>
   ): Promise<McpToolResult> {
     const endpoint = this.backendUrls[backend];
+    const payload = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args }
+    });
     try {
-      const response = await this.fetchFn(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json, text/event-stream'
-        },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'tools/call',
-          params: { name, arguments: args }
-        }),
-        signal: AbortSignal.timeout(this.config.mcpTimeoutMs)
-      });
+      const response = this.customFetch
+        ? await this.sendMcpWithFetch(endpoint, payload)
+        : await postJsonViaNodeHttp(endpoint, payload, this.config.mcpTimeoutMs);
 
       if (!response.ok) {
         this.logger.warn('mcp_upstream_http_error', { backend, tool: name, status: response.status });
         return errorResult(`El servicio ${backend} respondió con estado HTTP ${response.status}.`);
       }
 
-      const raw = await response.text();
-      const parsed = parseSseOrJson(raw, response.headers.get('content-type') ?? '');
+      const parsed = parseSseOrJson(response.text, response.contentType);
       return normalizeUpstreamToolResult(parsed, backend);
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
