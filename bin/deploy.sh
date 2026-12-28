@@ -71,6 +71,15 @@ ensure_kv LOG_DIR storage/logs
 ensure_kv GITHUB_FEEDBACK_REPO 20Luisma/creawebes-feedback
 ensure_kv FEEDBACK_LOG_PATH storage/feedback-inbox.jsonl
 ensure_kv GITHUB_FEEDBACK_TOKEN ""
+ensure_kv MCP_UPSTREAM_VIVIENDA_URL http://127.0.0.1:4182/mcp
+ensure_kv MCP_UPSTREAM_SALUT_URL http://127.0.0.1:4190/mcp
+ensure_kv MCP_UPSTREAM_ESCOLA_URL http://127.0.0.1:4192/mcp
+ensure_kv MCP_UPSTREAM_PULSO_URL http://127.0.0.1:4180
+ensure_kv MCP_TIMEOUT_MS 10000
+ensure_kv MCP_INE_TIMEOUT_MS 15000
+ensure_kv MCP_RATE_LIMIT_MAX 60
+ensure_kv MCP_INE_RATE_LIMIT_MAX 12
+ensure_kv MCP_RATE_LIMIT_WINDOW_MS 60000
 chmod 600 "\$ENV_PATH"
 
 cd "${DEPLOY_PATH}"
@@ -107,5 +116,16 @@ for url in \
   fi
   echo "  ✓ ${url} -> HTTP ${code}"
 done
+
+mcp_code="$(curl -s -o /dev/null -w "%{http_code}" -m 10 \
+  -X POST "${DEPLOY_PUBLIC_URL}/mcp" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"ping","params":{}}')"
+if [[ "$mcp_code" != "200" ]]; then
+  echo "Error: ${DEPLOY_PUBLIC_URL}/mcp (ping) devolvió HTTP ${mcp_code}" >&2
+  exit 1
+fi
+echo "  ✓ ${DEPLOY_PUBLIC_URL}/mcp (ping) -> HTTP ${mcp_code}"
 
 echo "==> Despliegue completado y verificado."

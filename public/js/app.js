@@ -1,4 +1,9 @@
-import { buildClientConfig, copyText } from './configBuilder.js';
+import {
+  buildClientConfig,
+  buildUnifiedClientConfig,
+  copyText,
+  UNIFIED_GATEWAY_URL
+} from './configBuilder.js';
 import { I18N } from './i18n.js';
 
 const STORAGE_LANG_KEY = 'mcp-creawebes-lang';
@@ -7,6 +12,7 @@ const STORAGE_THEME_KEY = 'mcp-creawebes-theme';
 const state = {
   lang: 'es',
   theme: 'light',
+  configMode: 'unified',
   entries: [],
   health: {}
 };
@@ -188,6 +194,27 @@ function applyTranslations() {
 
   renderCatalog();
   updateStatusPill();
+  updateConfigModeUI();
+}
+
+function updateConfigModeUI() {
+  const isUnified = state.configMode === 'unified';
+  const unifiedBtn = document.getElementById('btn-mode-unified');
+  const individualBtn = document.getElementById('btn-mode-individual');
+  const hint = document.getElementById('config-mode-hint');
+
+  unifiedBtn?.setAttribute('aria-pressed', String(isUnified));
+  individualBtn?.setAttribute('aria-pressed', String(!isUnified));
+  if (hint) {
+    hint.textContent = isUnified ? t('modeHintUnified') : t('modeHintIndividual');
+  }
+
+  const individualItems = document.querySelectorAll('.individual-only');
+  for (const item of individualItems) {
+    if (item instanceof HTMLElement) {
+      item.hidden = isUnified;
+    }
+  }
 }
 
 function updateConfigPreview() {
@@ -195,13 +222,19 @@ function updateConfigPreview() {
   const formatSelect = document.getElementById('client-format');
   if (!output || !(formatSelect instanceof HTMLSelectElement)) return;
 
+  const format = formatSelect.value === 'vscode' ? 'vscode' : 'standard';
+  if (state.configMode === 'unified') {
+    const itvBox = document.getElementById('chk-itv-calidad');
+    const includeItv = itvBox instanceof HTMLInputElement && itvBox.checked;
+    output.textContent = buildUnifiedClientConfig(state.entries, format, includeItv);
+    return;
+  }
+
   const checkboxes = document.querySelectorAll('.checkbox-group input[type="checkbox"]');
   const selectedIds = [];
   for (const box of checkboxes) {
     if (box instanceof HTMLInputElement && box.checked) selectedIds.push(box.value);
   }
-
-  const format = formatSelect.value === 'vscode' ? 'vscode' : 'standard';
   output.textContent = buildClientConfig(state.entries, selectedIds, format);
 }
 
@@ -237,6 +270,27 @@ function bindEvents() {
     document.documentElement.setAttribute('data-theme', state.theme);
     localStorage.setItem(STORAGE_THEME_KEY, state.theme);
     applyTranslations();
+  });
+
+  const setMode = (mode) => {
+    state.configMode = mode;
+    updateConfigModeUI();
+    updateConfigPreview();
+  };
+  document.getElementById('btn-mode-unified')?.addEventListener('click', () => setMode('unified'));
+  document.getElementById('btn-mode-individual')?.addEventListener('click', () => setMode('individual'));
+
+  const copyUnifiedBtn = document.getElementById('btn-copy-unified-url');
+  copyUnifiedBtn?.addEventListener('click', async () => {
+    try {
+      await copyText(UNIFIED_GATEWAY_URL);
+      copyUnifiedBtn.textContent = t('copied');
+    } catch {
+      copyUnifiedBtn.textContent = t('copyFailed');
+    }
+    window.setTimeout(() => {
+      copyUnifiedBtn.textContent = t('btnCopyUnifiedUrl');
+    }, 1800);
   });
 
   const checkboxes = document.querySelectorAll('.checkbox-group input[type="checkbox"]');
