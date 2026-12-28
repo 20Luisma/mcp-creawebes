@@ -249,6 +249,68 @@ describe('HttpMcpUpstreamClient', () => {
     expect(notFound.content[0]?.text).toContain('No encontrado');
   });
 
+  it('resolves inverted Catalan/Spanish INE articles via fallback query without ambiguity', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ total: 8192, territorios: [] }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: 8192,
+            territorios: [
+              { codigoIne: '08101', municipio: "Hospitalet de Llobregat, L'", provincia: 'Barcelona' },
+              {
+                codigoIne: '43162',
+                municipio: "Vandellòs i l'Hospitalet de l'Infant",
+                provincia: 'Tarragona'
+              }
+            ]
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ resumenEjecutivo: "Ficha L'Hospitalet", indicadores: [] }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ total: 8192, territorios: [] }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: 8192,
+            territorios: [
+              { codigoIne: '08169', municipio: 'Prat de Llobregat, El', provincia: 'Barcelona' }
+            ]
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ resumenEjecutivo: 'Ficha El Prat', indicadores: [] }),
+          { status: 200 }
+        )
+      );
+
+    const client = new HttpMcpUpstreamClient(config, logger, fetchMock);
+
+    const lh = await client.callPulsoTool('obtener_ficha_ine_municipio', {
+      municipio: "L'Hospitalet de Llobregat"
+    });
+    expect(lh.isError).toBe(false);
+    expect(lh.content[0]?.text).toContain("Ficha L'Hospitalet");
+    expect(String(fetchMock.mock.calls[2]?.[0])).toContain('municipio=08101');
+
+    const prat = await client.callPulsoTool('obtener_ficha_ine_municipio', {
+      municipio: 'El Prat de Llobregat'
+    });
+    expect(prat.isError).toBe(false);
+    expect(prat.content[0]?.text).toContain('Ficha El Prat');
+    expect(String(fetchMock.mock.calls[5]?.[0])).toContain('municipio=08169');
+  });
+
   it('rejects ambiguous INE municipality names with candidates instead of picking the first match', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(

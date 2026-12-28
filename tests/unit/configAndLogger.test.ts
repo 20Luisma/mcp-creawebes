@@ -41,7 +41,7 @@ describe('loadConfig', () => {
 
     const mcpDefaults = loadConfig({});
     expect(mcpDefaults.mcpTimeoutMs).toBe(10_000);
-    expect(mcpDefaults.mcpIneTimeoutMs).toBe(15_000);
+    expect(mcpDefaults.mcpIneTimeoutMs).toBe(22_000);
     expect(mcpDefaults.mcpRateLimitMax).toBe(60);
     expect(mcpDefaults.mcpIneRateLimitMax).toBe(12);
     expect(mcpDefaults.mcpExplorerRateLimitMax).toBe(15);

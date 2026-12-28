@@ -105,13 +105,32 @@ function extractTerritorios(payload: unknown): readonly TerritorioRecord[] {
   });
 }
 
-function normalizeMunicipio(raw: string): string {
-  return raw
+const TRAILING_ARTICLE_REGEX =
+  /^(.+?),\s*(l'|el|la|los|las|els|les|lo|sa|ses|es|as|os|o|a)$/;
+const LEADING_ARTICLE_REGEX =
+  /^(?:l'|el\s+|la\s+|los\s+|las\s+|els\s+|les\s+|lo\s+|sa\s+|ses\s+|es\s+|as\s+|os\s+|o\s+|a\s+)(.+)$/i;
+
+function canonicalizeMunicipio(raw: string): string {
+  const normalized = raw
     .trim()
+    .replace(/[’‘]/g, "'")
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
+  const trailing = TRAILING_ARTICLE_REGEX.exec(normalized);
+  if (!trailing) return normalized;
+  const base = trailing[1]!.trim();
+  const article = trailing[2]!;
+  return article === "l'" ? `${article}${base}` : `${article} ${base}`;
+}
+
+function stripLeadingArticle(raw: string): string | null {
+  const cleaned = raw.trim().replace(/[’‘]/g, "'");
+  const match = LEADING_ARTICLE_REGEX.exec(cleaned);
+  if (!match) return null;
+  const stripped = match[1]!.trim();
+  return stripped.length >= 2 ? stripped : null;
 }
 
 type TerritorioResolution =
@@ -124,8 +143,8 @@ function resolveTerritorioMatch(
   query: string
 ): TerritorioResolution {
   if (list.length === 0) return { kind: 'not_found' };
-  const target = normalizeMunicipio(query);
-  const exactMatches = list.filter((item) => normalizeMunicipio(item.municipio) === target);
+  const target = canonicalizeMunicipio(query);
+  const exactMatches = list.filter((item) => canonicalizeMunicipio(item.municipio) === target);
   if (exactMatches.length === 1) {
     return { kind: 'found', code: exactMatches[0]!.codigoIne };
   }
@@ -259,17 +278,30 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     }
   }
 
+  private async fetchTerritoriosByQuery(query: string): Promise<readonly TerritorioRecord[] | null> {
+    const params = new URLSearchParams({ q: query });
+    const response = await this.fetchFn(`${this.config.mcpPulsoUrl}/api/territorios?${params.toString()}`, {
+      signal: AbortSignal.timeout(this.config.mcpTimeoutMs)
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return extractTerritorios(data);
+  }
+
   private async resolveIneCode(rawMunicipio: string): Promise<TerritorioResolution> {
     if (CODIGO_INE_REGEX.test(rawMunicipio)) {
       return { kind: 'found', code: rawMunicipio };
     }
-    const params = new URLSearchParams({ q: rawMunicipio });
-    const response = await this.fetchFn(`${this.config.mcpPulsoUrl}/api/territorios?${params.toString()}`, {
-      signal: AbortSignal.timeout(this.config.mcpTimeoutMs)
-    });
-    if (!response.ok) return { kind: 'not_found' };
-    const data = await response.json();
-    return resolveTerritorioMatch(extractTerritorios(data), rawMunicipio);
+    const firstList = await this.fetchTerritoriosByQuery(rawMunicipio);
+    if (!firstList) return { kind: 'not_found' };
+    const firstMatch = resolveTerritorioMatch(firstList, rawMunicipio);
+    if (firstMatch.kind !== 'not_found') return firstMatch;
+
+    const stripped = stripLeadingArticle(rawMunicipio);
+    if (!stripped) return { kind: 'not_found' };
+    const fallbackList = await this.fetchTerritoriosByQuery(stripped);
+    if (!fallbackList) return { kind: 'not_found' };
+    return resolveTerritorioMatch(fallbackList, rawMunicipio);
   }
 
   private async fetchIneDossier(args: Record<string, unknown>): Promise<McpToolResult> {
