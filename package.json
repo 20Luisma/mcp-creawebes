@@ -1,6 +1,6 @@
 {
   "name": "mcp-creawebes",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Carta de presentación interactiva del ecosistema Open-Data y servidores MCP de CREAWEBES (ES / EN / CA).",
   "type": "module",
   "license": "MIT",
