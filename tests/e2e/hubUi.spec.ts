@@ -20,20 +20,55 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('updates generated MCP JSON dynamically when toggling checkboxes and format', async ({ page }) => {
+  test('updates generated MCP JSON in unified and individual modes', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#mcp-config-output')).toContainText('radar-escola-cat');
+    await expect(page.locator('#btn-mode-unified')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#mcp-config-output')).toContainText('https://mcp.creawebes.com/mcp');
     await expect(page.locator('#mcp-config-output')).toContainText('mcpServers');
+    await expect(page.locator('#chk-radar-escola-cat')).toBeHidden();
+
+    await page.locator('#chk-itv-calidad').check();
+    await expect(page.locator('#mcp-config-output')).toContainText('itv-calidad');
+
+    await page.locator('#btn-mode-individual').click();
+    await expect(page.locator('#chk-radar-escola-cat')).toBeVisible();
+    await expect(page.locator('#mcp-config-output')).toContainText('radar-escola-cat');
 
     await page.locator('#chk-radar-escola-cat').uncheck();
     await expect(page.locator('#mcp-config-output')).not.toContainText('radar-escola-cat');
 
-    await page.locator('#chk-itv-calidad').check();
     await page.locator('#client-format').selectOption('vscode');
     const jsonText = await page.locator('#mcp-config-output').innerText();
     const parsed = JSON.parse(jsonText) as { servers: Record<string, { type: string }> };
     expect(parsed.servers['radar-vivienda-bcn']?.type).toBe('http');
     expect(parsed.servers['itv-calidad']?.type).toBe('stdio');
+  });
+
+  test('serves unified Meta-MCP gateway over POST /mcp', async ({ request }) => {
+    const init = await request.post('/mcp', {
+      data: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }
+    });
+    expect(init.status()).toBe(200);
+    expect(init.headers()['access-control-allow-origin']).toBe('*');
+
+    const list = await request.post('/mcp', {
+      data: { jsonrpc: '2.0', id: 2, method: 'tools/list' }
+    });
+    expect(list.status()).toBe(200);
+    const listBody = (await list.json()) as { result: { tools: Array<{ name: string }> } };
+    expect(listBody.result.tools).toHaveLength(14);
+
+    const call = await request.post('/mcp', {
+      data: {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'analizar_zona_catalunya', arguments: { direccion: 'Carrer de Balmes 100' } }
+      }
+    });
+    expect(call.status()).toBe(200);
+    const callBody = (await call.json()) as { result: { isError: boolean } };
+    expect(callBody.result.isError).toBe(false);
   });
 
   test('switches ES/EN/CA language and light/dark theme', async ({ page }) => {

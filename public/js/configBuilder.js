@@ -1,3 +1,6 @@
+export const UNIFIED_GATEWAY_ID = 'creawebes';
+export const UNIFIED_GATEWAY_URL = 'https://mcp.creawebes.com/mcp';
+
 export function buildClientConfig(entries, selectedIds, format) {
   const selected = new Set(selectedIds);
   const map = {};
@@ -11,6 +14,28 @@ export function buildClientConfig(entries, selectedIds, format) {
         format === 'vscode'
           ? { type: 'stdio', command: entry.stdioCommand, args: [...entry.stdioArgs] }
           : { command: entry.stdioCommand, args: [...entry.stdioArgs] };
+    }
+  }
+
+  const rootKey = format === 'vscode' ? 'servers' : 'mcpServers';
+  return JSON.stringify({ [rootKey]: map }, null, 2);
+}
+
+export function buildUnifiedClientConfig(entries, format, includeItvStdio) {
+  const map = {
+    [UNIFIED_GATEWAY_ID]:
+      format === 'vscode'
+        ? { type: 'http', url: UNIFIED_GATEWAY_URL }
+        : { url: UNIFIED_GATEWAY_URL }
+  };
+
+  if (includeItvStdio) {
+    const itv = entries.find((entry) => entry.id === 'itv-calidad');
+    if (itv && itv.stdioCommand && Array.isArray(itv.stdioArgs)) {
+      map[itv.id] =
+        format === 'vscode'
+          ? { type: 'stdio', command: itv.stdioCommand, args: [...itv.stdioArgs] }
+          : { command: itv.stdioCommand, args: [...itv.stdioArgs] };
     }
   }
 

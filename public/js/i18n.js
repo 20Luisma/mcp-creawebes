@@ -15,7 +15,14 @@ export const I18N = {
     pokerHeading: 'Servicios con datos oficiales',
     pokerSub: 'Vivienda en Barcelona, salud y educación en Catalunya, e indicadores municipales del INE.',
     configHeading: 'Configuración para clientes MCP',
-    configSub: 'Marca los servidores que quieras añadir y copia el bloque en tu archivo de configuración local.',
+    configSub: 'Elige una sola URL unificada o los servidores individuales y copia el bloque en tu configuración local.',
+    modeUnified: '1 sola URL unificada',
+    modeIndividual: 'Servidores individuales',
+    modeHintUnified:
+      'Conecta Vivienda BCN, Salut CAT, Escola CAT y Pulso INE con una sola URL (14 herramientas de solo lectura). Cambia a servidores individuales si prefieres cargar menos esquemas por sesión.',
+    modeHintIndividual:
+      'Selecciona solo los servidores que necesites para reducir el consumo de tokens de esquema. Pulso INE se consulta mediante el gateway unificado o es-ine/mcp.',
+    btnCopyUnifiedUrl: 'Copiar URL /mcp',
     configSelectLegend: 'Servidores',
     configFormatLabel: 'Formato',
     formatStandard: 'Estándar (mcpServers)',
@@ -87,7 +94,14 @@ export const I18N = {
     pokerHeading: 'Official data services',
     pokerSub: 'Housing in Barcelona, public health and schooling in Catalonia, and municipal INE indicators.',
     configHeading: 'MCP client configuration',
-    configSub: 'Pick the servers you want and paste the snippet into your local MCP configuration file.',
+    configSub: 'Choose a single unified URL or individual servers and paste the snippet into your local MCP config.',
+    modeUnified: 'Single unified URL',
+    modeIndividual: 'Individual servers',
+    modeHintUnified:
+      'Connects Vivienda BCN, Salut CAT, Escola CAT, and Pulso INE through one URL (14 read-only tools). Switch to individual servers if you prefer fewer tool schemas per session.',
+    modeHintIndividual:
+      'Pick only the servers you need to lower schema token overhead. Pulso INE is available via the unified gateway or es-ine/mcp.',
+    btnCopyUnifiedUrl: 'Copy /mcp URL',
     configSelectLegend: 'Servers',
     configFormatLabel: 'Format',
     formatStandard: 'Standard (mcpServers)',
@@ -159,7 +173,14 @@ export const I18N = {
     pokerHeading: 'Serveis amb dades oficials',
     pokerSub: 'Habitatge a Barcelona, salut i educació a Catalunya, i indicadors municipals de l’INE.',
     configHeading: 'Configuració per a clients MCP',
-    configSub: 'Marca els servidors que vulguis afegir i copia el bloc al teu fitxer de configuració local.',
+    configSub: 'Tria una sola URL unificada o els servidors individuals i copia el bloc a la teva configuració local.',
+    modeUnified: '1 sola URL unificada',
+    modeIndividual: 'Servidors individuals',
+    modeHintUnified:
+      'Connecta Vivienda BCN, Salut CAT, Escola CAT i Pulso INE amb una sola URL (14 eines de només lectura). Canvia a servidors individuals si prefereixes carregar menys esquemes per sessió.',
+    modeHintIndividual:
+      'Selecciona només els servidors que necessitis per reduir el consum de tokens d’esquema. Pulso INE es consulta mitjançant el gateway unificat o es-ine/mcp.',
+    btnCopyUnifiedUrl: 'Copia URL /mcp',
     configSelectLegend: 'Servidors',
     configFormatLabel: 'Format',
     formatStandard: 'Estàndard (mcpServers)',

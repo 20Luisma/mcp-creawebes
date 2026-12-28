@@ -3,7 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   HUB_CATALOG,
+  UNIFIED_GATEWAY_ID,
+  UNIFIED_GATEWAY_URL,
   buildMcpConfigJson,
+  buildUnifiedMcpConfigJson,
   renderLlmsTxt,
   validateCatalog,
   type HubEntry
@@ -83,6 +86,24 @@ describe('HUB_CATALOG and generators', () => {
       type: 'http',
       url: 'https://salut.creawebes.com/mcp'
     });
+    expect(vscode.servers['itv-calidad']).toEqual({
+      type: 'stdio',
+      command: 'npx',
+      args: ['-y', 'itv-calidad', '--mcp']
+    });
+  });
+
+  it('builds valid unified gateway config JSON with optional itv-calidad stdio', () => {
+    const standard = JSON.parse(buildUnifiedMcpConfigJson('standard', false)) as {
+      mcpServers: Record<string, Record<string, unknown>>;
+    };
+    expect(standard.mcpServers[UNIFIED_GATEWAY_ID]).toEqual({ url: UNIFIED_GATEWAY_URL });
+    expect(standard.mcpServers['itv-calidad']).toBeUndefined();
+
+    const vscode = JSON.parse(buildUnifiedMcpConfigJson('vscode', true)) as {
+      servers: Record<string, Record<string, unknown>>;
+    };
+    expect(vscode.servers[UNIFIED_GATEWAY_ID]).toEqual({ type: 'http', url: UNIFIED_GATEWAY_URL });
     expect(vscode.servers['itv-calidad']).toEqual({
       type: 'stdio',
       command: 'npx',

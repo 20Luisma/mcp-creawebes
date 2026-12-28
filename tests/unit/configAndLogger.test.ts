@@ -37,6 +37,23 @@ describe('loadConfig', () => {
     const invalid = loadConfig({ PORT: '999999', OFFLINE_FIXTURES: 'maybe' });
     expect(invalid.port).toBe(4194);
     expect(invalid.offlineFixtures).toBe(true);
+
+    const mcpDefaults = loadConfig({});
+    expect(mcpDefaults.mcpTimeoutMs).toBe(10_000);
+    expect(mcpDefaults.mcpIneTimeoutMs).toBe(15_000);
+    expect(mcpDefaults.mcpRateLimitMax).toBe(60);
+    expect(mcpDefaults.mcpIneRateLimitMax).toBe(12);
+
+    const mcpCustom = loadConfig({
+      MCP_UPSTREAM_ESCOLA_URL: 'http://127.0.0.1:4999/mcp/',
+      MCP_UPSTREAM_PULSO_URL: 'ftp://invalid.example',
+      MCP_RATE_LIMIT_MAX: '25',
+      MCP_INE_RATE_LIMIT_MAX: '5'
+    });
+    expect(mcpCustom.mcpEscolaUrl).toBe('http://127.0.0.1:4999/mcp');
+    expect(mcpCustom.mcpPulsoUrl).toBe('http://127.0.0.1:4180');
+    expect(mcpCustom.mcpRateLimitMax).toBe(25);
+    expect(mcpCustom.mcpIneRateLimitMax).toBe(5);
   });
 });
 

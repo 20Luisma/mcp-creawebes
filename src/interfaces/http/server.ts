@@ -4,8 +4,10 @@ import path from 'node:path';
 import { ALLOWED_HEALTH_SLUGS } from '../../domain/catalog.js';
 import type { AppConfig } from '../../infrastructure/config.js';
 import type { ErrorLogger } from '../../infrastructure/logger.js';
+import { HttpMcpUpstreamClient, type McpUpstreamClient } from '../../infrastructure/mcpUpstreams.js';
 import { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
 import { handleFeedbackPost } from './feedbackHandler.js';
+import { handleMcpHttpRequest } from './mcpHandler.js';
 
 export interface HttpServerDeps {
   readonly config: AppConfig;
@@ -13,6 +15,9 @@ export interface HttpServerDeps {
   readonly publicDir: string;
   readonly fetchImpl?: typeof fetch;
   readonly rateLimiter?: FeedbackRateLimiter;
+  readonly mcpRateLimiter?: FeedbackRateLimiter;
+  readonly mcpIneRateLimiter?: FeedbackRateLimiter;
+  readonly mcpUpstreamClient?: McpUpstreamClient;
 }
 
 const HEALTH_TIMEOUT_MS = 3_500;
@@ -96,14 +101,33 @@ async function handleStatusProxy(
   }
 }
 
+interface RuntimeLimiters {
+  readonly feedback: FeedbackRateLimiter;
+  readonly mcp: FeedbackRateLimiter;
+  readonly mcpIne: FeedbackRateLimiter;
+  readonly mcpUpstream: McpUpstreamClient;
+}
+
 async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
   deps: HttpServerDeps,
-  rateLimiter: FeedbackRateLimiter
+  limiters: RuntimeLimiters
 ): Promise<void> {
   const method = req.method ?? 'GET';
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+
+  if (url.pathname === '/mcp') {
+    await handleMcpHttpRequest(req, res, {
+      config: deps.config,
+      logger: deps.logger,
+      upstreamClient: limiters.mcpUpstream,
+      rateLimiter: limiters.mcp,
+      ineRateLimiter: limiters.mcpIne,
+      applySecurityHeaders
+    });
+    return;
+  }
 
   if (url.pathname === '/api/feedback') {
     if (method !== 'POST') {
@@ -114,7 +138,7 @@ async function handleRequest(
     await handleFeedbackPost(req, res, {
       config: deps.config,
       logger: deps.logger,
-      rateLimiter,
+      rateLimiter: limiters.feedback,
       ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
       sendJson: (response, status, payload) => sendJson(response, status, payload)
     });
@@ -168,11 +192,22 @@ async function handleRequest(
   }
 }
 
-/** Creates the hardened native `node:http` server for local dev and E2E testing. */
+/** Creates the hardened native `node:http` server for local dev, `/mcp` gateway, and E2E testing. */
 export function createHttpServer(deps: HttpServerDeps): http.Server {
-  const rateLimiter = deps.rateLimiter ?? new FeedbackRateLimiter();
+  const limiters: RuntimeLimiters = {
+    feedback: deps.rateLimiter ?? new FeedbackRateLimiter(),
+    mcp:
+      deps.mcpRateLimiter ??
+      new FeedbackRateLimiter(deps.config.mcpRateLimitMax, deps.config.mcpRateLimitWindowMs),
+    mcpIne:
+      deps.mcpIneRateLimiter ??
+      new FeedbackRateLimiter(deps.config.mcpIneRateLimitMax, deps.config.mcpRateLimitWindowMs),
+    mcpUpstream:
+      deps.mcpUpstreamClient ??
+      new HttpMcpUpstreamClient(deps.config, deps.logger, deps.fetchImpl)
+  };
   return http.createServer((req, res) => {
-    void handleRequest(req, res, deps, rateLimiter).catch((err: unknown) => {
+    void handleRequest(req, res, deps, limiters).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       deps.logger.error('unhandled_request_error', { error: message });
       if (res.headersSent) return;

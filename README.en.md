@@ -10,7 +10,14 @@
 
 Interactive, trilingual (**ES / EN / CA**) landing hub for the CREAWEBES Open-Data and **Model Context Protocol (MCP)** ecosystem: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código**, and **Simulador de Margen IA**.
 
-> **Live production:** **https://mcp.creawebes.com** (AI index at [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — showcases all four live official-data viewers on a single fast, static, auditable page (**zero paid API keys, zero tracking, zero runtime dependencies**) with a one-click JSON generator to connect MCP servers to Claude, Cursor, VS Code, or Antigravity.
+> **Live production:** **https://mcp.creawebes.com** (AI index at [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — showcases all four live official-data viewers on a single fast, static, auditable page (**zero paid API keys, zero tracking, zero runtime dependencies**) with a one-click JSON generator (unified or individual mode) and a read-only Meta-MCP gateway at `POST /mcp`.
+
+### Unified Meta-MCP Gateway (`POST /mcp`)
+
+The `https://mcp.creawebes.com/mcp` gateway exposes **14 read-only tools (`readOnlyHint: true`)** over Streamable HTTP JSON-RPC 2.0 with CORS enabled, routing locally over `127.0.0.1` without duplicating business logic or caches:
+- **Radar Vivienda BCN** (4 tools), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2), and the composite **`analizar_zona_catalunya`** tool (`Promise.allSettled`).
+- **`itv-calidad`** remains strictly local (`stdio`) because it inspects the user's local repository.
+- **Token trade-off:** a single URL simplifies setup, while loading all 14 tool schemas uses more context tokens than connecting a single individual server (3–4 tools). The UI config generator supports both modes.
 
 ### Quick ecosystem links
 
@@ -28,19 +35,25 @@ Interactive, trilingual (**ES / EN / CA**) landing hub for the CREAWEBES Open-Da
 ```mermaid
 flowchart LR
   UI["Static Web UI (ES / EN / CA · WCAG AA · CSP 'self')"]
+  CLIENT["AI Clients (Claude / Cursor / VS Code / Antigravity)"]
   NGX["Nginx HTTPS (public/ + /llms.txt + OWASP headers)"]
+  GW["Meta-MCP Gateway (POST /mcp · :4194 · 2-tier rate limit)"]
   ST["Same-Origin Proxy (/status/:slug)"]
-  APPS["CREAWEBES Services (local /api/health)"]
+  APPS["CREAWEBES Services (127.0.0.1: 4180/4182/4190/4192)"]
   CAT["Typed Catalog (src/domain/catalog.ts -> catalog.json)"]
 
   UI --> NGX
+  CLIENT --> NGX
+  NGX --> GW
   NGX --> ST
+  GW --> APPS
   ST --> APPS
   CAT --> UI
 ```
 
 **Key engineering decisions:**
-- **100% static production (zero PM2 RAM):** Nginx serves `public/` directly from disk with strict `Content-Security-Policy` and `Content-Type: text/plain; charset=utf-8` on `/llms.txt`.
+- **Single lightweight Node process on `:4194`:** `POST /mcp` shares the existing `mcp-creawebes-feedback` HTTP server (zero extra PM2 processes, zero runtime dependencies).
+- **Two-tier rate limiting:** `60 req/min/IP` globally on `/mcp` and `12 req/min/IP` on INE-backed tools (`obtener_ficha_ine_municipio` and `analizar_zona_catalunya`).
 - **Same-origin `/status/<slug>` proxy:** avoids CORS errors and keeps browser DevTools clean when checking live service status.
 - **Single source of truth:** `src/domain/catalog.ts` enforces `https://` URLs, uniqueness, and exact parity with `public/data/catalog.json` and `public/llms.txt` in unit tests.
 
