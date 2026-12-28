@@ -104,6 +104,7 @@ for url in \
   "${DEPLOY_PUBLIC_URL}/" \
   "${DEPLOY_PUBLIC_URL}/llms.txt" \
   "${DEPLOY_PUBLIC_URL}/data/catalog.json" \
+  "${DEPLOY_PUBLIC_URL}/legal.html" \
   "${DEPLOY_PUBLIC_URL}/css/feedback-widget.css" \
   "${DEPLOY_PUBLIC_URL}/js/feedbackWidget.js" \
   "${DEPLOY_PUBLIC_URL}/status/viviendabcn" \

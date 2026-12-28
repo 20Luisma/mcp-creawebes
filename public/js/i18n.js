@@ -36,6 +36,7 @@ export const I18N = {
       'Todas las cifras provienen de portales públicos bajo licencia CC BY 4.0 (Open Data BCN, Transparència Catalunya, Catastro, INCASÒL e INEbase). Los visores ordenan los resultados alfabéticamente sin elaborar rankings, no utilizan cookies de rastreo ni exponen datos personales, y el código fuente está publicado bajo licencia MIT con comprobación automática ITV de Código.',
     footerDisclaimer:
       'Proyecto independiente de Martín (CREAWEBES). No representa ni sustituye a ningún organismo público.',
+    footerLegal: 'Aviso legal y fuentes',
     sourcesLabel: 'Fuentes:',
     toolsLabel: 'MCP:',
     btnOpenWeb: 'Abrir web',
@@ -115,6 +116,7 @@ export const I18N = {
       'All figures come from public portals under CC BY 4.0 (Open Data BCN, Transparència Catalunya, Cadastre, INCASÒL, and INEbase). Viewers sort alphabetically without rankings, avoid tracking cookies and personal data, and ship under the MIT license with automated Code ITV checks.',
     footerDisclaimer:
       'Independent project by Martín (CREAWEBES). Not affiliated with or replacing any public agency.',
+    footerLegal: 'Legal notice & sources',
     sourcesLabel: 'Sources:',
     toolsLabel: 'MCP:',
     btnOpenWeb: 'Open site',
@@ -194,6 +196,7 @@ export const I18N = {
       'Totes les xifres provenen de portals públics sota llicència CC BY 4.0 (Open Data BCN, Transparència Catalunya, Cadastre, INCASÒL i INEbase). Els visors ordenen alfabèticament sense fer rànquings, no fan servir galetes de rastreig ni exposen dades personals, i el codi font és sota llicència MIT amb comprovació automàtica ITV de Código.',
     footerDisclaimer:
       'Projecte independent de Martín (CREAWEBES). No representa ni substitueix cap organisme públic.',
+    footerLegal: 'Avís legal i fonts',
     sourcesLabel: 'Fonts:',
     toolsLabel: 'MCP:',
     btnOpenWeb: 'Obre web',

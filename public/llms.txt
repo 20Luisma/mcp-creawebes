@@ -6,6 +6,7 @@
 - Unified Meta-MCP Gateway: POST https://mcp.creawebes.com/mcp (Streamable HTTP JSON-RPC 2.0, 17 read-only tools: 14 domain tools across Vivienda BCN, Salut CAT, Escola CAT, Pulso INE + analizar_zona_catalunya, plus 3 curated Zero-PII statistical explorer tools over 8 verified CC BY 4.0 datasets)
 - Source Code (MIT): https://github.com/20Luisma/mcp-creawebes
 - Catalog JSON: https://mcp.creawebes.com/data/catalog.json
+- Legal & Sources: https://mcp.creawebes.com/legal.html
 - Official MCP Registry namespace: `io.github.20Luisma/*`
 
 ## Open-Data & MCP Poker
