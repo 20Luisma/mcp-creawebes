@@ -19,7 +19,7 @@ export const I18N = {
     modeUnified: '1 sola URL unificada',
     modeIndividual: 'Servidores individuales',
     modeHintUnified:
-      'Conecta Vivienda BCN, Salut CAT, Escola CAT y Pulso INE con una sola URL (14 herramientas de solo lectura). Cambia a servidores individuales si prefieres cargar menos esquemas por sesión.',
+      'Conecta Vivienda BCN, Salut CAT, Escola CAT, Pulso INE y el explorador estadístico curado Zero-PII con una sola URL (17 herramientas de solo lectura). Cambia a servidores individuales si prefieres cargar menos esquemas por sesión.',
     modeHintIndividual:
       'Selecciona solo los servidores que necesites para reducir el consumo de tokens de esquema. Pulso INE se consulta mediante el gateway unificado o es-ine/mcp.',
     btnCopyUnifiedUrl: 'Copiar URL /mcp',
@@ -98,7 +98,7 @@ export const I18N = {
     modeUnified: 'Single unified URL',
     modeIndividual: 'Individual servers',
     modeHintUnified:
-      'Connects Vivienda BCN, Salut CAT, Escola CAT, and Pulso INE through one URL (14 read-only tools). Switch to individual servers if you prefer fewer tool schemas per session.',
+      'Connects Vivienda BCN, Salut CAT, Escola CAT, Pulso INE, and the curated Zero-PII statistical explorer through one URL (17 read-only tools). Switch to individual servers if you prefer fewer tool schemas per session.',
     modeHintIndividual:
       'Pick only the servers you need to lower schema token overhead. Pulso INE is available via the unified gateway or es-ine/mcp.',
     btnCopyUnifiedUrl: 'Copy /mcp URL',
@@ -177,7 +177,7 @@ export const I18N = {
     modeUnified: '1 sola URL unificada',
     modeIndividual: 'Servidors individuals',
     modeHintUnified:
-      'Connecta Vivienda BCN, Salut CAT, Escola CAT i Pulso INE amb una sola URL (14 eines de només lectura). Canvia a servidors individuals si prefereixes carregar menys esquemes per sessió.',
+      'Connecta Vivienda BCN, Salut CAT, Escola CAT, Pulso INE i l’explorador estadístic curat Zero-PII amb una sola URL (17 eines de només lectura). Canvia a servidors individuals si prefereixes carregar menys esquemes per sessió.',
     modeHintIndividual:
       'Selecciona només els servidors que necessitis per reduir el consum de tokens d’esquema. Pulso INE es consulta mitjançant el gateway unificat o es-ine/mcp.',
     btnCopyUnifiedUrl: 'Copia URL /mcp',

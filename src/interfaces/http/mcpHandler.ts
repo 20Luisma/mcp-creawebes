@@ -1,17 +1,21 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { handleMcpJsonRpc } from '../../application/mcpGateway.js';
+import { EXPLORER_TOOL_NAMES } from '../../domain/mcpExplorerTools.js';
 import { INE_SENSITIVE_TOOLS } from '../../domain/mcpTools.js';
 import type { AppConfig } from '../../infrastructure/config.js';
 import type { ErrorLogger } from '../../infrastructure/logger.js';
 import type { McpUpstreamClient } from '../../infrastructure/mcpUpstreams.js';
 import type { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
+import type { SocrataExplorerClient } from '../../infrastructure/socrataExplorer.js';
 
 export interface McpHandlerDeps {
   readonly config: AppConfig;
   readonly logger: ErrorLogger;
   readonly upstreamClient: McpUpstreamClient;
+  readonly explorerClient: SocrataExplorerClient;
   readonly rateLimiter: FeedbackRateLimiter;
   readonly ineRateLimiter: FeedbackRateLimiter;
+  readonly explorerRateLimiter: FeedbackRateLimiter;
   readonly applySecurityHeaders: (res: ServerResponse) => void;
 }
 
@@ -156,11 +160,15 @@ export async function handleMcpHttpRequest(
   const outcome = await handleMcpJsonRpc(parsed, {
     offlineFixtures: deps.config.offlineFixtures,
     upstreamClient: deps.upstreamClient,
+    explorerClient: deps.explorerClient,
     checkToolRateLimit: (toolName) => {
-      if (!INE_SENSITIVE_TOOLS.has(toolName)) {
-        return { allowed: true, retryAfterSeconds: 0 };
+      if (INE_SENSITIVE_TOOLS.has(toolName)) {
+        return deps.ineRateLimiter.check(clientIp);
       }
-      return deps.ineRateLimiter.check(clientIp);
+      if (EXPLORER_TOOL_NAMES.has(toolName)) {
+        return deps.explorerRateLimiter.check(clientIp);
+      }
+      return { allowed: true, retryAfterSeconds: 0 };
     }
   });
 

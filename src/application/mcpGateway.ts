@@ -9,13 +9,16 @@ import {
   type JsonRpcResponse,
   type McpToolResult
 } from '../domain/mcpTypes.js';
+import { callExplorerFixtureTool } from '../infrastructure/mcpExplorerFixtures.js';
 import { callFixtureTool } from '../infrastructure/mcpFixtures.js';
 import type { McpUpstreamClient, PulsoToolName } from '../infrastructure/mcpUpstreams.js';
+import type { SocrataExplorerClient } from '../infrastructure/socrataExplorer.js';
 import { executeAnalizarZonaCatalunya } from './mcpComposite.js';
 
 export interface McpGatewayDeps {
   readonly offlineFixtures: boolean;
   readonly upstreamClient: McpUpstreamClient;
+  readonly explorerClient?: SocrataExplorerClient;
   readonly checkToolRateLimit?: (toolName: string) => {
     readonly allowed: boolean;
     readonly retryAfterSeconds: number;
@@ -69,15 +72,41 @@ function negotiateProtocolVersion(params: Record<string, unknown> | undefined): 
   return DEFAULT_PROTOCOL_VERSION;
 }
 
-async function dispatchSingleTool(
+async function dispatchExplorerTool(
   toolName: string,
   args: Record<string, unknown>,
   deps: McpGatewayDeps
 ): Promise<McpToolResult> {
   if (deps.offlineFixtures) {
+    return callExplorerFixtureTool(toolName, args);
+  }
+  if (!deps.explorerClient) {
+    return {
+      content: [{ type: 'text', text: 'Cliente del explorador estadístico no configurado.' }],
+      isError: true
+    };
+  }
+  if (toolName === 'listar_series_catalunya') {
+    return deps.explorerClient.listSeries(args);
+  }
+  if (toolName === 'inspeccionar_serie_catalunya') {
+    return deps.explorerClient.inspectSeries(args);
+  }
+  return deps.explorerClient.querySeries(args);
+}
+
+async function dispatchSingleTool(
+  toolName: string,
+  args: Record<string, unknown>,
+  deps: McpGatewayDeps
+): Promise<McpToolResult> {
+  const backend = MCP_TOOL_ROUTES[toolName];
+  if (backend === 'explorer') {
+    return dispatchExplorerTool(toolName, args, deps);
+  }
+  if (deps.offlineFixtures) {
     return callFixtureTool(toolName, args);
   }
-  const backend = MCP_TOOL_ROUTES[toolName];
   if (backend === 'vivienda' || backend === 'salut' || backend === 'escola') {
     return deps.upstreamClient.callMcpTool(backend, toolName, args);
   }
@@ -116,7 +145,7 @@ async function handleToolCall(
           id,
           error: {
             code: -32029,
-            message: 'Límite de consultas excedido para herramientas INE. Intente nuevamente más tarde.'
+            message: 'Límite de consultas excedido para herramientas de datos externos. Intente nuevamente más tarde.'
           }
         }
       };

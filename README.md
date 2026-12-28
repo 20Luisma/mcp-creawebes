@@ -14,10 +14,11 @@ Carta de presentación interactiva y trilingüe (**ES / EN / CA**) del ecosistem
 
 ### Gateway Meta-MCP unificado (`POST /mcp`)
 
-El gateway `https://mcp.creawebes.com/mcp` expone **14 herramientas de solo lectura (`readOnlyHint: true`)** sobre Streamable HTTP JSON-RPC 2.0 con CORS habilitado, enrutando hacia los servicios locales por `127.0.0.1` sin duplicar lógica ni cachés:
-- **Radar Vivienda BCN** (4 herramientas), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2) y la herramienta compuesta **`analizar_zona_catalunya`** (`Promise.allSettled`).
+El gateway `https://mcp.creawebes.com/mcp` expone **17 herramientas de solo lectura (`readOnlyHint: true`)** sobre Streamable HTTP JSON-RPC 2.0 con CORS habilitado, enrutando hacia los servicios locales por `127.0.0.1` sin duplicar lógica ni cachés:
+- **14 herramientas directas:** **Radar Vivienda BCN** (4), **Radar Salut CAT** (3), **Radar Escola CAT** (4), **Pulso Inmobiliario INE** (2) y la herramienta compuesta **`analizar_zona_catalunya`** (`Promise.allSettled`).
+- **3 herramientas del explorador estadístico curado (`Zero-PII by Design`):** `listar_series_catalunya`, `inspeccionar_serie_catalunya` y `consultar_serie_catalunya` sobre una allowlist cerrada de **8 series oficiales auditadas** (SIVIC infecciones/vacunación, CatSalut ABS, INCASÒL alquiler, ICAEN agregado sin direcciones, Educació obligatoria/post-obligatoria y XVPCA aire) con constructor SoQL seguro, `limit <= 50`, cero persistencia y atribución CC BY 4.0 dinámica.
 - **`itv-calidad`** permanece estrictamente en transporte local (`stdio`) por requerir acceso al repositorio local del usuario.
-- **Trade-off de tokens:** una sola URL facilita la conexión, aunque cargar las 14 definiciones consume más tokens de esquema que conectar únicamente un servidor individual (3–4 herramientas). El generador de la interfaz permite elegir ambos modos.
+- **Trade-off de tokens:** una sola URL facilita la conexión, aunque cargar las 17 definiciones consume más tokens de esquema que conectar únicamente un servidor individual (3–4 herramientas). El generador de la interfaz permite elegir ambos modos.
 
 ### Accesos rápidos del ecosistema
 
@@ -53,7 +54,7 @@ flowchart LR
 
 **Decisiones técnicas clave:**
 - **Proceso único ligero en `:4194`:** `POST /mcp` reutiliza el servidor `node:http` de `mcp-creawebes-feedback` (0 procesos PM2 extra, 0 dependencias de runtime).
-- **Rate limiting en dos niveles:** `60 req/min/IP` general en `/mcp` y `12 req/min/IP` para herramientas que consultan INE (`obtener_ficha_ine_municipio` y `analizar_zona_catalunya`).
+- **Rate limiting en tres niveles:** `60 req/min/IP` general en `/mcp`, `15 req/min/IP` en el explorador estadístico curado Zero-PII y `12 req/min/IP` para herramientas que consultan INE (`obtener_ficha_ine_municipio` y `analizar_zona_catalunya`).
 - **Proxy same-origin `/status/<slug>`:** evita errores de CORS y mantiene la consola del navegador limpia al comprobar el estado `LIVE` real de cada servicio.
 - **Fuente única de verdad:** `src/domain/catalog.ts` valida URLs `https://`, unicidad y sincronía exacta con `public/data/catalog.json` y `public/llms.txt` en cada ejecución de Vitest.
 

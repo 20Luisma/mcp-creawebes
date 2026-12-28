@@ -14,6 +14,7 @@ async function startServer(options?: {
   rateLimiter?: FeedbackRateLimiter;
   mcpRateLimiter?: FeedbackRateLimiter;
   mcpIneRateLimiter?: FeedbackRateLimiter;
+  mcpExplorerRateLimiter?: FeedbackRateLimiter;
   trustProxy?: boolean;
 }) {
   const config = loadConfig({
@@ -29,7 +30,8 @@ async function startServer(options?: {
     ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     ...(options?.rateLimiter ? { rateLimiter: options.rateLimiter } : {}),
     ...(options?.mcpRateLimiter ? { mcpRateLimiter: options.mcpRateLimiter } : {}),
-    ...(options?.mcpIneRateLimiter ? { mcpIneRateLimiter: options.mcpIneRateLimiter } : {})
+    ...(options?.mcpIneRateLimiter ? { mcpIneRateLimiter: options.mcpIneRateLimiter } : {}),
+    ...(options?.mcpExplorerRateLimiter ? { mcpExplorerRateLimiter: options.mcpExplorerRateLimiter } : {})
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   servers.push(server);
@@ -183,8 +185,9 @@ describe('HTTP server integration', () => {
     const baseUrl = await startServer({
       offlineFixtures: true,
       trustProxy: true,
-      mcpRateLimiter: new FeedbackRateLimiter(6, 60_000),
-      mcpIneRateLimiter: new FeedbackRateLimiter(1, 60_000)
+      mcpRateLimiter: new FeedbackRateLimiter(8, 60_000),
+      mcpIneRateLimiter: new FeedbackRateLimiter(1, 60_000),
+      mcpExplorerRateLimiter: new FeedbackRateLimiter(1, 60_000)
     });
 
     const preflight = await fetch(`${baseUrl}/mcp`, { method: 'OPTIONS' });
@@ -237,7 +240,31 @@ describe('HTTP server integration', () => {
     });
     expect(list.status).toBe(200);
     const listBody = (await list.json()) as { result: { tools: unknown[] } };
-    expect(listBody.result.tools).toHaveLength(14);
+    expect(listBody.result.tools).toHaveLength(17);
+
+    const explorerOk = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 21,
+        method: 'tools/call',
+        params: { name: 'listar_series_catalunya', arguments: { ambito: 'salut' } }
+      })
+    });
+    expect(explorerOk.status).toBe(200);
+
+    const explorerLimited = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.1.4' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 22,
+        method: 'tools/call',
+        params: { name: 'inspeccionar_serie_catalunya', arguments: { serie_id: 'sivic_infeccions' } }
+      })
+    });
+    expect(explorerLimited.status).toBe(429);
 
     const ineOk = await fetch(`${baseUrl}/mcp`, {
       method: 'POST',

@@ -1,3 +1,4 @@
+import { EXPLORER_MCP_TOOLS } from './mcpExplorerTools.js';
 import type {
   McpBackendId,
   McpJsonSchemaProperty,
@@ -53,7 +54,7 @@ const ESCOLA_FILTER_PROPERTIES: Readonly<Record<string, McpJsonSchemaProperty>> 
   bbox: { type: 'string', description: 'Caja WGS84: minLon,minLat,maxLon,maxLat.' }
 };
 
-export const MCP_TOOLS: readonly McpToolDefinition[] = [
+const CORE_MCP_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'buscar_direcciones_barcelona',
     title: 'Buscar direcciones en Barcelona',
@@ -318,6 +319,8 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   }
 ];
 
+export const MCP_TOOLS: readonly McpToolDefinition[] = [...CORE_MCP_TOOLS, ...EXPLORER_MCP_TOOLS];
+
 export const MCP_TOOL_ROUTES: Readonly<Record<string, McpBackendId>> = {
   buscar_direcciones_barcelona: 'vivienda',
   analizar_coordenadas_barcelona: 'vivienda',
@@ -332,7 +335,10 @@ export const MCP_TOOL_ROUTES: Readonly<Record<string, McpBackendId>> = {
   get_territory_radiografia: 'escola',
   buscar_municipios_ine: 'pulso',
   obtener_ficha_ine_municipio: 'pulso',
-  analizar_zona_catalunya: 'composite'
+  analizar_zona_catalunya: 'composite',
+  listar_series_catalunya: 'explorer',
+  inspeccionar_serie_catalunya: 'explorer',
+  consultar_serie_catalunya: 'explorer'
 };
 
 export const INE_SENSITIVE_TOOLS: ReadonlySet<string> = new Set([
@@ -363,6 +369,16 @@ function validatePropertyValue(
 
   if (schema.type === 'boolean') {
     return typeof value === 'boolean' ? null : `El parámetro "${key}" debe ser booleano.`;
+  }
+
+  if (schema.type === 'array') {
+    return Array.isArray(value) ? null : `El parámetro "${key}" debe ser un array.`;
+  }
+
+  if (schema.type === 'object') {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? null
+      : `El parámetro "${key}" debe ser un objeto.`;
   }
 
   if (typeof value !== 'number' || !Number.isFinite(value)) {
