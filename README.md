@@ -10,7 +10,7 @@
 
 Carta de presentación interactiva y trilingüe (**ES / EN / CA**) del ecosistema Open-Data y servidores **Model Context Protocol (MCP)** de CREAWEBES: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código** y **Simulador de Margen IA**.
 
-> **Producción activa:** **https://mcp.creawebes.com** (índice IA en [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — reúne en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos, un generador JSON de un clic (modo unificado o individual) y el gateway Meta-MCP de solo lectura en `POST /mcp`.
+> **Producción activa:** **https://mcp.creawebes.com** (índice IA en [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt) · Official MCP Registry: [`io.github.20Luisma/mcp-creawebes`](https://registry.modelcontextprotocol.io/v0/servers?search=mcp-creawebes)) — reúne en una sola página rápida, estática y auditable (**0 claves API, 0 rastreo, 0 dependencias de runtime**) los cuatro visores de datos oficiales vivos, un generador JSON de un clic (modo unificado o individual) y el gateway Meta-MCP de solo lectura en `POST /mcp`.
 
 ### Gateway Meta-MCP unificado (`POST /mcp`)
 
