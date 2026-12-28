@@ -5,10 +5,29 @@ export interface Coords {
   readonly lng: number;
 }
 
+export interface HealthTerritoryInfo {
+  readonly isBarcelonaCity: boolean;
+  readonly municipality?: string;
+}
+
 const BCN_LAT_MIN = 41.315;
 const BCN_LAT_MAX = 41.475;
 const BCN_LNG_MIN = 2.05;
 const BCN_LNG_MAX = 2.235;
+
+export function normalizePlaceName(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+export function isBarcelonaName(raw: string): boolean {
+  const norm = normalizePlaceName(raw);
+  return norm === 'barcelona' || norm === '08019';
+}
 
 export function isInsideBarcelona(coords: Coords): boolean {
   return (
@@ -47,17 +66,64 @@ function findCoordsDeep(input: unknown, depth = 0): Coords | null {
   return findCoordsInArray(Object.values(rec), depth);
 }
 
-export function extractCoordsFromResult(result: McpToolResult): Coords | null {
+function parseResultPayload(result: McpToolResult): Record<string, unknown> | null {
   if (result.structuredContent) {
-    const found = findCoordsDeep(result.structuredContent);
-    if (found) return found;
+    return result.structuredContent as Record<string, unknown>;
   }
   const text = result.content[0]?.text;
   const jsonStart = text ? text.indexOf('{') : -1;
   if (!text || jsonStart < 0) return null;
   try {
-    return findCoordsDeep(JSON.parse(text.slice(jsonStart)));
+    const parsed = JSON.parse(text.slice(jsonStart)) as unknown;
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+export function extractCoordsFromResult(result: McpToolResult): Coords | null {
+  const payload = parseResultPayload(result);
+  return payload ? findCoordsDeep(payload) : null;
+}
+
+function extractAbsPrefix(absName: string): string | undefined {
+  const parts = absName.split(/\s+[—–-]\s+/);
+  const prefix = parts[0]?.trim();
+  return prefix && prefix.length >= 2 ? prefix : undefined;
+}
+
+/** Extracts the verified municipality/city from a `get_health_radiografia` ABS record. */
+export function extractHealthTerritory(result: McpToolResult): HealthTerritoryInfo {
+  if (result.isError) return { isBarcelonaCity: false };
+  const payload = parseResultPayload(result);
+  if (!payload) return { isBarcelonaCity: false };
+
+  const absRaw = payload['abs'];
+  if (typeof absRaw === 'string') {
+    const norm = normalizePlaceName(absRaw);
+    if (norm.includes('barcelona') || norm.includes('eixample')) {
+      return { isBarcelonaCity: true, municipality: 'Barcelona' };
+    }
+    const prefix = extractAbsPrefix(absRaw);
+    return prefix ? { isBarcelonaCity: false, municipality: prefix } : { isBarcelonaCity: false };
+  }
+
+  if (typeof absRaw !== 'object' || absRaw === null) {
+    return { isBarcelonaCity: false };
+  }
+
+  const abs = absRaw as Record<string, unknown>;
+  const regionName = typeof abs['healthRegionName'] === 'string' ? abs['healthRegionName'] : '';
+  const absName = typeof abs['name'] === 'string' ? abs['name'] : '';
+
+  if (normalizePlaceName(regionName) === 'barcelona ciutat') {
+    return { isBarcelonaCity: true, municipality: 'Barcelona' };
+  }
+
+  const prefix = extractAbsPrefix(absName);
+  if (!prefix) return { isBarcelonaCity: false };
+  if (normalizePlaceName(prefix) === 'barcelona') {
+    return { isBarcelonaCity: true, municipality: 'Barcelona' };
+  }
+  return { isBarcelonaCity: false, municipality: prefix };
 }

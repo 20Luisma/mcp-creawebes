@@ -10,6 +10,7 @@ const servers: Array<{ close: (cb: () => void) => void }> = [];
 
 async function startServer(options?: {
   offlineFixtures?: boolean;
+  feedbackLogPath?: string;
   fetchImpl?: typeof fetch;
   rateLimiter?: FeedbackRateLimiter;
   mcpRateLimiter?: FeedbackRateLimiter;
@@ -20,6 +21,7 @@ async function startServer(options?: {
   const config = loadConfig({
     OFFLINE_FIXTURES: options?.offlineFixtures === false ? 'false' : 'true',
     TRUST_PROXY: options?.trustProxy ? 'true' : 'false',
+    ...(options?.feedbackLogPath ? { FEEDBACK_LOG_PATH: options.feedbackLogPath } : {}),
     LOG_DIR: '/tmp/mcp-creawebes-http-test-logs'
   });
   const logger = new ErrorLogger(config.logDir, '');
@@ -368,5 +370,25 @@ describe('HTTP server integration', () => {
       })
     });
     expect(spoofedFb.status).toBe(429);
+  });
+
+  it('returns HTTP 503 when feedback cannot be persisted locally or to GitHub', async () => {
+    const baseUrl = await startServer({
+      offlineFixtures: false,
+      feedbackLogPath: '/dev/null/impossible-dir/inbox.jsonl'
+    });
+    const res = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        app: 'escola',
+        type: 'sugerencia',
+        message: 'Mensaje que no debe responder 201 si falla disco.'
+      })
+    });
+    expect(res.status).toBe(503);
+    const body = (await res.json()) as { ok: boolean; error: string };
+    expect(body.ok).toBe(false);
+    expect(body.error).toBe('storage_unavailable');
   });
 });

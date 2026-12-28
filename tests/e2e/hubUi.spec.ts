@@ -182,4 +182,43 @@ test.describe('MCP CREAWEBES Hub E2E', () => {
     expect(hasOverflow).toBe(false);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('renders catalog normally when localStorage throws SecurityError', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    await page.addInitScript(`
+      Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Blocked', 'SecurityError'); }
+      });
+    `);
+    await page.goto('/');
+    await expect(page.locator('#poker-grid .hub-card')).toHaveCount(4);
+    await expect(page.locator('#engineering-grid .hub-card')).toHaveCount(2);
+    await expect(page.locator('#mcp-config-output')).toContainText('https://mcp.creawebes.com/mcp');
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('traps Tab and Shift+Tab focus inside #cw-feedback-modal', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#cw-feedback-trigger').click();
+    await expect(page.locator('#cw-feedback-modal')).toBeVisible();
+
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate<boolean>(
+        'document.getElementById("cw-feedback-modal").contains(document.activeElement)'
+      );
+      expect(inside).toBe(true);
+    }
+
+    for (let i = 0; i < 2; i += 1) {
+      await page.keyboard.press('Shift+Tab');
+      const inside = await page.evaluate<boolean>(
+        'document.getElementById("cw-feedback-modal").contains(document.activeElement)'
+      );
+      expect(inside).toBe(true);
+    }
+  });
 });

@@ -6,6 +6,8 @@ import {
 import {
   asFiniteNumber,
   extractCoordsFromResult,
+  extractHealthTerritory,
+  isBarcelonaName,
   isInsideBarcelona,
   readInitialCoords,
   type Coords
@@ -18,6 +20,15 @@ interface SectionOutcome {
   readonly reason?: string;
   readonly data?: unknown;
   readonly summary?: string;
+}
+
+interface ResolvedTargetContext {
+  readonly direccion?: string;
+  readonly municipio?: string;
+  readonly coords: Coords | null;
+  readonly allowBarcelonaHousing: boolean;
+  readonly preloadedVivienda: PromiseSettledResult<McpToolResult> | null;
+  readonly preloadedSalut: PromiseSettledResult<McpToolResult> | null;
 }
 
 const SKIPPED_PROMISE = Promise.reject(new Error('skipped'));
@@ -56,60 +67,74 @@ function formatSummaryLine(label: string, section: SectionOutcome): string {
 
 async function resolveTargetContext(
   args: Record<string, unknown>,
+  radiusMeters: number,
   invokeTool: ToolInvoker
-): Promise<{
-  direccion?: string;
-  municipio?: string;
-  coords: Coords | null;
-  preloadedVivienda: PromiseSettledResult<McpToolResult> | null;
-}> {
+): Promise<ResolvedTargetContext> {
   const direccion = readOptionalString(args['direccion']);
   let municipio = readOptionalString(args['municipio']);
   let coords = readInitialCoords(args);
+  let allowBarcelonaHousing = Boolean(municipio && isBarcelonaName(municipio));
   let preloadedVivienda: PromiseSettledResult<McpToolResult> | null = null;
+  let preloadedSalut: PromiseSettledResult<McpToolResult> | null = null;
 
   if (direccion && !coords) {
     const viviendaResult = await invokeTool('analizar_direccion_barcelona', { direccion });
     preloadedVivienda = { status: 'fulfilled', value: viviendaResult };
     coords = extractCoordsFromResult(viviendaResult);
     municipio = municipio ?? 'Barcelona';
+    allowBarcelonaHousing = true;
   } else if (municipio && !coords) {
     const healthSearch = await invokeTool('search_catalunya_health_location', {
       query: municipio,
       limit: 1
     });
     if (!healthSearch.isError) coords = extractCoordsFromResult(healthSearch);
+  } else if (!direccion && !municipio && coords) {
+    const salutResult = await invokeTool('get_health_radiografia', {
+      lat: coords.lat,
+      lng: coords.lng,
+      radiusMeters
+    });
+    preloadedSalut = { status: 'fulfilled', value: salutResult };
+    const territory = extractHealthTerritory(salutResult);
+    allowBarcelonaHousing = territory.isBarcelonaCity;
+    if (territory.municipality) {
+      municipio = territory.municipality;
+    }
   }
 
-  if (!municipio && coords && isInsideBarcelona(coords)) municipio = 'Barcelona';
   return {
     ...(direccion ? { direccion } : {}),
     ...(municipio ? { municipio } : {}),
     coords,
-    preloadedVivienda
+    allowBarcelonaHousing,
+    preloadedVivienda,
+    preloadedSalut
   };
 }
 
 function buildPendingTasks(
-  ctx: Awaited<ReturnType<typeof resolveTargetContext>>,
+  ctx: ResolvedTargetContext,
   etapa: string | undefined,
   radiusMeters: number,
   invokeTool: ToolInvoker
 ) {
   const viviendaTask =
-    !ctx.preloadedVivienda && ctx.coords && isInsideBarcelona(ctx.coords)
+    !ctx.preloadedVivienda && ctx.allowBarcelonaHousing && ctx.coords && isInsideBarcelona(ctx.coords)
       ? invokeTool('analizar_coordenadas_barcelona', { lat: ctx.coords.lat, lng: ctx.coords.lng })
       : null;
 
-  const salutTask = ctx.coords
-    ? invokeTool('get_health_radiografia', {
-        lat: ctx.coords.lat,
-        lng: ctx.coords.lng,
-        radiusMeters
-      })
-    : ctx.municipio
-      ? invokeTool('search_catalunya_health_location', { query: ctx.municipio, limit: 5 })
-      : null;
+  const salutTask = ctx.preloadedSalut
+    ? null
+    : ctx.coords
+      ? invokeTool('get_health_radiografia', {
+          lat: ctx.coords.lat,
+          lng: ctx.coords.lng,
+          radiusMeters
+        })
+      : ctx.municipio
+        ? invokeTool('search_catalunya_health_location', { query: ctx.municipio, limit: 5 })
+        : null;
 
   const escolaTask = ctx.municipio
     ? invokeTool('get_territory_radiografia', {
@@ -149,7 +174,7 @@ export async function executeAnalizarZonaCatalunya(
     };
   }
 
-  const ctx = await resolveTargetContext(args, invokeTool);
+  const ctx = await resolveTargetContext(args, radiusMeters, invokeTool);
   const tasks = buildPendingTasks(ctx, etapa, radiusMeters, invokeTool);
 
   const [viviendaSet, salutSet, escolaSet, ineSet] = await Promise.allSettled([
@@ -159,12 +184,15 @@ export async function executeAnalizarZonaCatalunya(
     tasks.ineTask ?? SKIPPED_PROMISE
   ]);
 
+  const missingMunicipalityReason = ctx.coords ? 'municipality_required_for_coords' : 'missing_municipality';
   const vivienda = ctx.preloadedVivienda
     ? toSectionOutcome(true, '', ctx.preloadedVivienda)
     : toSectionOutcome(tasks.viviendaTask !== null, 'outside_barcelona', viviendaSet);
-  const salut = toSectionOutcome(tasks.salutTask !== null, 'missing_location', salutSet);
-  const escola = toSectionOutcome(tasks.escolaTask !== null, 'missing_municipality', escolaSet);
-  const ine = toSectionOutcome(tasks.ineTask !== null, 'missing_municipality', ineSet);
+  const salut = ctx.preloadedSalut
+    ? toSectionOutcome(true, '', ctx.preloadedSalut)
+    : toSectionOutcome(tasks.salutTask !== null, 'missing_location', salutSet);
+  const escola = toSectionOutcome(tasks.escolaTask !== null, missingMunicipalityReason, escolaSet);
+  const ine = toSectionOutcome(tasks.ineTask !== null, missingMunicipalityReason, ineSet);
 
   const sections = { vivienda, salut, escola, ine };
   const active = Object.values(sections).filter((s) => s.status !== 'skipped');

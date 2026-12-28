@@ -1,6 +1,22 @@
 const STORAGE_LANG_KEY = 'mcp-creawebes-lang';
 const STORAGE_THEME_KEY = 'mcp-creawebes-theme';
 
+function safeGetStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be blocked in private contexts or restricted iframes
+  }
+}
+
 const LEGAL_SOURCES = [
   {
     label: 'Transparència Catalunya — Llicència Oberta d’Ús d’Informació (compatible CC BY 4.0)',
@@ -215,16 +231,16 @@ function applyCopy() {
 }
 
 function init() {
-  const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+  const savedLang = safeGetStorage(STORAGE_LANG_KEY);
   if (savedLang && Object.prototype.hasOwnProperty.call(COPY, savedLang)) state.lang = savedLang;
-  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+  const savedTheme = safeGetStorage(STORAGE_THEME_KEY);
   if (savedTheme === 'light' || savedTheme === 'dark') state.theme = savedTheme;
   document.documentElement.setAttribute('data-theme', state.theme);
 
   for (const code of ['es', 'en', 'ca']) {
     document.getElementById(`btn-lang-${code}`)?.addEventListener('click', () => {
       state.lang = code;
-      localStorage.setItem(STORAGE_LANG_KEY, code);
+      safeSetStorage(STORAGE_LANG_KEY, code);
       applyCopy();
     });
   }
@@ -232,7 +248,7 @@ function init() {
   document.getElementById('btn-theme')?.addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', state.theme);
-    localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+    safeSetStorage(STORAGE_THEME_KEY, state.theme);
     applyCopy();
   });
 

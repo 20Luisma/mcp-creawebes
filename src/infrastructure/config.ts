@@ -63,7 +63,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: parsePort(env['PORT'], 4194),
     host: env['HOST']?.trim() || '127.0.0.1',
-    offlineFixtures: parseBoolean(env['OFFLINE_FIXTURES'], true),
+    offlineFixtures: parseBoolean(env['OFFLINE_FIXTURES'], false),
     trustProxy: parseBoolean(env['TRUST_PROXY'], false),
     logDir: env['LOG_DIR']?.trim() || 'storage/logs',
     sentryDsn: env['SENTRY_DSN']?.trim() || '',

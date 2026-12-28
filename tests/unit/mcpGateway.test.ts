@@ -248,9 +248,87 @@ describe('HttpMcpUpstreamClient', () => {
     expect(notFound.isError).toBe(true);
     expect(notFound.content[0]?.text).toContain('No encontrado');
   });
+
+  it('rejects ambiguous INE municipality names with candidates instead of picking the first match', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          total: 8192,
+          territorios: [
+            { codigoIne: '08205', municipio: 'Sant Cugat del Vallès', provincia: 'Barcelona' },
+            { codigoIne: '43139', municipio: 'Santa Oliva', provincia: 'Tarragona' }
+          ]
+        }),
+        { status: 200 }
+      )
+    );
+    const client = new HttpMcpUpstreamClient(config, logger, fetchMock);
+    const res = await client.callPulsoTool('obtener_ficha_ine_municipio', { municipio: 'Santa' });
+    expect(res.isError).toBe(true);
+    expect(res.content[0]?.text).toContain('08205');
+    expect(res.content[0]?.text).toContain('43139');
+    expect(res.structuredContent?.['ambiguous']).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('executeAnalizarZonaCatalunya', () => {
+  it('does not treat L’Hospitalet coordinates as Barcelona and skips housing outside Barcelona', async () => {
+    const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
+    const res = await executeAnalizarZonaCatalunya(
+      { lat: 41.3597, lng: 2.0997 },
+      async (tool, args) => {
+        calls.push({ tool, args });
+        if (tool === 'get_health_radiografia') {
+          return {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  abs: {
+                    name: "L'Hospitalet de Llobregat - 01 Centre",
+                    healthRegionName: 'Barcelona Metropolitana Sud'
+                  }
+                })
+              }
+            ],
+            isError: false
+          };
+        }
+        return {
+          content: [{ type: 'text', text: `${tool} ok` }],
+          structuredContent: { ok: true },
+          isError: false
+        };
+      }
+    );
+    expect(res.isError).toBe(false);
+    const sections = res.structuredContent?.['sections'] as Record<string, { status: string; reason?: string }>;
+    expect(sections['vivienda']?.status).toBe('skipped');
+    expect(sections['vivienda']?.reason).toBe('outside_barcelona');
+    expect(sections['salut']?.status).toBe('ok');
+    expect(sections['escola']?.status).toBe('ok');
+    expect(sections['ine']?.status).toBe('ok');
+    expect(calls.find((c) => c.tool === 'get_territory_radiografia')?.args['municipi']).toBe(
+      "L'Hospitalet de Llobregat"
+    );
+    expect(calls.find((c) => c.tool === 'obtener_ficha_ine_municipio')?.args['municipio']).toBe(
+      "L'Hospitalet de Llobregat"
+    );
+    expect(calls.some((c) => c.tool === 'analizar_coordenadas_barcelona')).toBe(false);
+  });
+
+  it('skips housing, escola, and ine when coords-only health lookup cannot identify municipality', async () => {
+    const res = await executeAnalizarZonaCatalunya({ lat: 41.3597, lng: 2.0997 }, async () => ({
+      content: [{ type: 'text', text: 'health unavailable' }],
+      isError: true
+    }));
+    const sections = res.structuredContent?.['sections'] as Record<string, { status: string; reason?: string }>;
+    expect(sections['vivienda']?.status).toBe('skipped');
+    expect(sections['escola']?.reason).toBe('municipality_required_for_coords');
+    expect(sections['ine']?.reason).toBe('municipality_required_for_coords');
+  });
+
   it('validates input and handles partial/total failures with Promise.allSettled', async () => {
     const empty = await executeAnalizarZonaCatalunya({}, async () => ({
       content: [{ type: 'text', text: '' }]

@@ -15,7 +15,7 @@ export interface FeedbackStoreOptions {
 
 export interface FeedbackSubmitResult {
   readonly id: string;
-  readonly delivered: 'fixtures' | 'github' | 'local_queue';
+  readonly delivered: 'fixtures' | 'github' | 'local_queue' | 'failed';
   readonly issueNumber?: number;
 }
 
@@ -29,19 +29,22 @@ async function appendLocalQueue(
   logPath: string,
   entry: Record<string, unknown>,
   logger: ErrorLogger
-): Promise<void> {
+): Promise<boolean> {
   try {
     await mkdir(path.dirname(logPath), { recursive: true, mode: 0o700 });
     await appendFile(logPath, `${JSON.stringify(entry)}\n`, { mode: 0o600 });
+    return true;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     logger.error('feedback_local_write_failed', { error: message });
+    return false;
   }
 }
 
 /**
  * Persists anonymous feedback durably to the local private inbox and, when
  * `githubToken` is configured, opens a triage issue in the private repo.
+ * Returns `delivered: 'failed'` when neither local disk nor GitHub accepted it.
  */
 export async function submitFeedback(
   feedback: ValidatedFeedback,
@@ -53,10 +56,14 @@ export async function submitFeedback(
   }
 
   const timestamp = new Date().toISOString();
-  await appendLocalQueue(options.logPath, { id, timestamp, ...feedback }, options.logger);
+  const localSaved = await appendLocalQueue(
+    options.logPath,
+    { id, timestamp, ...feedback },
+    options.logger
+  );
 
   if (!options.githubToken || !options.githubRepo) {
-    return { id, delivered: 'local_queue' };
+    return { id, delivered: localSaved ? 'local_queue' : 'failed' };
   }
 
   const fetchFn = options.fetchImpl ?? fetch;
@@ -77,7 +84,7 @@ export async function submitFeedback(
 
     if (!response.ok) {
       options.logger.warn('feedback_github_failed', { id, status: response.status });
-      return { id, delivered: 'local_queue' };
+      return { id, delivered: localSaved ? 'local_queue' : 'failed' };
     }
 
     const created = (await response.json()) as { number?: unknown };
@@ -88,6 +95,6 @@ export async function submitFeedback(
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     options.logger.warn('feedback_github_failed', { id, error: message });
-    return { id, delivered: 'local_queue' };
+    return { id, delivered: localSaved ? 'local_queue' : 'failed' };
   }
 }
