@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.20Luisma/mcp-creawebes",
+  "title": "CREAWEBES Open-Data Meta-MCP",
+  "description": "Unified Catalonia & Spain open-data MCP gateway: housing, health, schools, INE & Zero-PII stats.",
+  "websiteUrl": "https://mcp.creawebes.com",
+  "version": "0.3.0",
+  "repository": {
+    "url": "https://github.com/20Luisma/mcp-creawebes",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.creawebes.com/mcp"
+    }
+  ]
+}

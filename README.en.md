@@ -10,7 +10,7 @@
 
 Interactive, trilingual (**ES / EN / CA**) landing hub for the CREAWEBES Open-Data and **Model Context Protocol (MCP)** ecosystem: **Radar Vivienda BCN**, **Radar Salut CAT**, **Radar Escola CAT**, **Pulso Inmobiliario INE**, **ITV de Código**, and **Simulador de Margen IA**.
 
-> **Live production:** **https://mcp.creawebes.com** (AI index at [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt)) — showcases all four live official-data viewers on a single fast, static, auditable page (**zero paid API keys, zero tracking, zero runtime dependencies**) with a one-click JSON generator (unified or individual mode) and a read-only Meta-MCP gateway at `POST /mcp`.
+> **Live production:** **https://mcp.creawebes.com** (AI index at [`https://mcp.creawebes.com/llms.txt`](https://mcp.creawebes.com/llms.txt) · Official MCP Registry: [`io.github.20Luisma/mcp-creawebes`](https://registry.modelcontextprotocol.io/v0/servers?search=mcp-creawebes)) — showcases all four live official-data viewers on a single fast, static, auditable page (**zero paid API keys, zero tracking, zero runtime dependencies**) with a one-click JSON generator (unified or individual mode) and a read-only Meta-MCP gateway at `POST /mcp`.
 
 ### Unified Meta-MCP Gateway (`POST /mcp`)
 
