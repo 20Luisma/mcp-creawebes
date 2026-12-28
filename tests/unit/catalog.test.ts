@@ -11,6 +11,7 @@ import {
   validateCatalog,
   type HubEntry
 } from '../../src/domain/catalog.js';
+import { GATEWAY_SERVER_VERSION } from '../../src/domain/mcpTypes.js';
 
 describe('HUB_CATALOG and generators', () => {
   it('passes catalog integrity validation', () => {
@@ -108,6 +109,23 @@ describe('HUB_CATALOG and generators', () => {
       type: 'stdio',
       command: 'npx',
       args: ['-y', 'itv-calidad', '--mcp']
+    });
+  });
+
+  it('keeps server.json aligned with the unified gateway version and endpoint', async () => {
+    const raw = await readFile(path.resolve(process.cwd(), 'server.json'), 'utf8');
+    const manifest = JSON.parse(raw) as {
+      name: string;
+      version: string;
+      description: string;
+      remotes: Array<{ type: string; url: string }>;
+    };
+    expect(manifest.name).toBe('io.github.20Luisma/mcp-creawebes');
+    expect(manifest.version).toBe(GATEWAY_SERVER_VERSION);
+    expect(manifest.description.length).toBeLessThanOrEqual(100);
+    expect(manifest.remotes[0]).toEqual({
+      type: 'streamable-http',
+      url: UNIFIED_GATEWAY_URL
     });
   });
 });
