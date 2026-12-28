@@ -69,6 +69,12 @@ describe('HTTP server integration', () => {
     expect(catalogRes.status).toBe(200);
     expect(((await catalogRes.json()) as unknown[]).length).toBe(6);
 
+    const legalRes = await fetch(`${baseUrl}/legal.html`);
+    expect(legalRes.status).toBe(200);
+    expect(legalRes.headers.get('content-type')).toContain('text/html');
+    expect(legalRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(await legalRes.text()).toContain('Aviso legal, fuentes oficiales y privacidad');
+
     const healthRes = await fetch(`${baseUrl}/api/health`);
     expect(healthRes.status).toBe(200);
     expect(((await healthRes.json()) as { status: string }).status).toBe('ok');
