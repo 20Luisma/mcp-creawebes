@@ -9,6 +9,22 @@ import { I18N } from './i18n.js';
 const STORAGE_LANG_KEY = 'mcp-creawebes-lang';
 const STORAGE_THEME_KEY = 'mcp-creawebes-theme';
 
+function safeGetStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be blocked in private contexts or restricted iframes
+  }
+}
+
 const state = {
   lang: 'es',
   theme: 'light',
@@ -259,7 +275,7 @@ function bindEvents() {
     const btn = document.getElementById(`btn-lang-${code}`);
     btn?.addEventListener('click', () => {
       state.lang = code;
-      localStorage.setItem(STORAGE_LANG_KEY, code);
+      safeSetStorage(STORAGE_LANG_KEY, code);
       applyTranslations();
     });
   }
@@ -268,7 +284,7 @@ function bindEvents() {
   themeBtn?.addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', state.theme);
-    localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+    safeSetStorage(STORAGE_THEME_KEY, state.theme);
     applyTranslations();
   });
 
@@ -318,11 +334,11 @@ function bindEvents() {
 }
 
 async function init() {
-  const savedLang = localStorage.getItem(STORAGE_LANG_KEY);
+  const savedLang = safeGetStorage(STORAGE_LANG_KEY);
   if (savedLang && Object.prototype.hasOwnProperty.call(I18N, savedLang)) {
     state.lang = savedLang;
   }
-  const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+  const savedTheme = safeGetStorage(STORAGE_THEME_KEY);
   if (savedTheme === 'light' || savedTheme === 'dark') {
     state.theme = savedTheme;
   }

@@ -19,7 +19,7 @@ describe('loadConfig', () => {
     const defaults = loadConfig({});
     expect(defaults.port).toBe(4194);
     expect(defaults.host).toBe('127.0.0.1');
-    expect(defaults.offlineFixtures).toBe(true);
+    expect(defaults.offlineFixtures).toBe(false);
 
     const custom = loadConfig({
       PORT: '5000',
@@ -36,7 +36,8 @@ describe('loadConfig', () => {
 
     const invalid = loadConfig({ PORT: '999999', OFFLINE_FIXTURES: 'maybe' });
     expect(invalid.port).toBe(4194);
-    expect(invalid.offlineFixtures).toBe(true);
+    expect(invalid.offlineFixtures).toBe(false);
+    expect(loadConfig({ OFFLINE_FIXTURES: 'true' }).offlineFixtures).toBe(true);
 
     const mcpDefaults = loadConfig({});
     expect(mcpDefaults.mcpTimeoutMs).toBe(10_000);

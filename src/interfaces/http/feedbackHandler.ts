@@ -92,6 +92,15 @@ export async function handleFeedbackPost(
     ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {})
   });
 
+  if (result.delivered === 'failed') {
+    deps.sendJson(res, 503, {
+      ok: false,
+      error: 'storage_unavailable',
+      id: result.id
+    });
+    return;
+  }
+
   deps.sendJson(res, 201, {
     ok: true,
     id: result.id,
