@@ -104,11 +104,34 @@ function extractTerritorios(payload: unknown): readonly TerritorioRecord[] {
   });
 }
 
-function matchTerritorioCode(list: readonly TerritorioRecord[], query: string): string | null {
-  const target = query.trim().toLowerCase();
-  const exact = list.find((item) => item.municipio.toLowerCase() === target);
-  if (exact) return exact.codigoIne;
-  return list[0]?.codigoIne ?? null;
+function normalizeMunicipio(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+type TerritorioResolution =
+  | { readonly kind: 'found'; readonly code: string }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'ambiguous'; readonly candidates: readonly TerritorioRecord[] };
+
+function resolveTerritorioMatch(
+  list: readonly TerritorioRecord[],
+  query: string
+): TerritorioResolution {
+  if (list.length === 0) return { kind: 'not_found' };
+  const target = normalizeMunicipio(query);
+  const exactMatches = list.filter((item) => normalizeMunicipio(item.municipio) === target);
+  if (exactMatches.length === 1) {
+    return { kind: 'found', code: exactMatches[0]!.codigoIne };
+  }
+  if (list.length === 1) {
+    return { kind: 'found', code: list[0]!.codigoIne };
+  }
+  return { kind: 'ambiguous', candidates: (exactMatches.length > 1 ? exactMatches : list).slice(0, 8) };
 }
 
 /** Native HTTP client that routes gateway tool calls to local loopback services. */
@@ -221,15 +244,17 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     }
   }
 
-  private async resolveIneCode(rawMunicipio: string): Promise<string | null> {
-    if (CODIGO_INE_REGEX.test(rawMunicipio)) return rawMunicipio;
+  private async resolveIneCode(rawMunicipio: string): Promise<TerritorioResolution> {
+    if (CODIGO_INE_REGEX.test(rawMunicipio)) {
+      return { kind: 'found', code: rawMunicipio };
+    }
     const params = new URLSearchParams({ q: rawMunicipio });
     const response = await this.fetchFn(`${this.config.mcpPulsoUrl}/api/territorios?${params.toString()}`, {
       signal: AbortSignal.timeout(this.config.mcpTimeoutMs)
     });
-    if (!response.ok) return null;
+    if (!response.ok) return { kind: 'not_found' };
     const data = await response.json();
-    return matchTerritorioCode(extractTerritorios(data), rawMunicipio);
+    return resolveTerritorioMatch(extractTerritorios(data), rawMunicipio);
   }
 
   private async fetchIneDossier(args: Record<string, unknown>): Promise<McpToolResult> {
@@ -239,12 +264,32 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     }
 
     try {
-      const codigoIne = await this.resolveIneCode(rawMunicipio);
-      if (!codigoIne) {
+      const match = await this.resolveIneCode(rawMunicipio);
+      if (match.kind === 'not_found') {
         return errorResult(
           `No se encontró código INE oficial de 5 dígitos para "${rawMunicipio}".`
         );
       }
+      if (match.kind === 'ambiguous') {
+        const listText = match.candidates
+          .map((item) => `- ${item.codigoIne} — ${item.municipio}${item.provincia ? ` (${item.provincia})` : ''}`)
+          .join('\n');
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Búsqueda ambigua para "${rawMunicipio}". Especifique el código INE oficial de 5 dígitos:\n${listText}`
+            }
+          ],
+          structuredContent: {
+            ambiguous: true,
+            query: rawMunicipio,
+            candidates: match.candidates
+          },
+          isError: true
+        };
+      }
+      const codigoIne = match.code;
 
       const params = new URLSearchParams({ municipio: codigoIne });
       const response = await this.fetchFn(`${this.config.mcpPulsoUrl}/api/dossier?${params.toString()}`, {

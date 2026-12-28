@@ -171,6 +171,15 @@ describe('submitFeedback store', () => {
 
       const lines = (await readFile(logPath, 'utf8')).trim().split('\n');
       expect(lines).toHaveLength(4);
+
+      const lost = await submitFeedback(sample, {
+        offlineFixtures: false,
+        logPath: '/dev/null/impossible-dir/inbox.jsonl',
+        githubRepo: '20Luisma/creawebes-feedback',
+        githubToken: '',
+        logger
+      });
+      expect(lost.delivered).toBe('failed');
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
     }
