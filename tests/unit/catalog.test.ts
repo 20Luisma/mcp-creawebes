@@ -112,7 +112,9 @@ describe('HUB_CATALOG and generators', () => {
     });
   });
 
-  it('keeps server.json aligned with the unified gateway version and endpoint', async () => {
+  it('keeps package.json, server.json, and GATEWAY_SERVER_VERSION aligned', async () => {
+    const rawPkg = await readFile(path.resolve(process.cwd(), 'package.json'), 'utf8');
+    const pkg = JSON.parse(rawPkg) as { version: string };
     const raw = await readFile(path.resolve(process.cwd(), 'server.json'), 'utf8');
     const manifest = JSON.parse(raw) as {
       name: string;
@@ -120,6 +122,7 @@ describe('HUB_CATALOG and generators', () => {
       description: string;
       remotes: Array<{ type: string; url: string }>;
     };
+    expect(pkg.version).toBe(GATEWAY_SERVER_VERSION);
     expect(manifest.name).toBe('io.github.20Luisma/mcp-creawebes');
     expect(manifest.version).toBe(GATEWAY_SERVER_VERSION);
     expect(manifest.description.length).toBeLessThanOrEqual(100);

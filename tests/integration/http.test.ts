@@ -304,4 +304,63 @@ describe('HTTP server integration', () => {
     });
     expect(globalBlocked.status).toBe(429);
   });
+
+  it('prevents rate-limit bypass via spoofed first X-Forwarded-For hop', async () => {
+    const baseUrl = await startServer({
+      offlineFixtures: true,
+      trustProxy: true,
+      mcpRateLimiter: new FeedbackRateLimiter(1, 60_000),
+      rateLimiter: new FeedbackRateLimiter(1, 60_000)
+    });
+
+    const firstMcp = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Real-IP': '198.51.100.10',
+        'X-Forwarded-For': '1.1.1.1, 198.51.100.10'
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    });
+    expect(firstMcp.status).toBe(200);
+
+    const spoofedMcp = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Real-IP': '198.51.100.10',
+        'X-Forwarded-For': '2.2.2.2, 198.51.100.10'
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' })
+    });
+    expect(spoofedMcp.status).toBe(429);
+
+    const firstFb = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': '3.3.3.3, 198.51.100.20'
+      },
+      body: JSON.stringify({
+        app: 'escola',
+        type: 'sugerencia',
+        message: 'Primer mensaje válido para probar anti-spoofing.'
+      })
+    });
+    expect(firstFb.status).toBe(201);
+
+    const spoofedFb = await fetch(`${baseUrl}/api/feedback`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': '4.4.4.4, 198.51.100.20'
+      },
+      body: JSON.stringify({
+        app: 'escola',
+        type: 'sugerencia',
+        message: 'Segundo mensaje con primer hop falsificado.'
+      })
+    });
+    expect(spoofedFb.status).toBe(429);
+  });
 });

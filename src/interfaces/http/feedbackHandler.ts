@@ -4,6 +4,7 @@ import type { AppConfig } from '../../infrastructure/config.js';
 import { submitFeedback } from '../../infrastructure/feedbackStore.js';
 import type { ErrorLogger } from '../../infrastructure/logger.js';
 import type { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
+import { resolveClientIp } from './clientIp.js';
 
 export interface FeedbackHandlerDeps {
   readonly config: AppConfig;
@@ -14,16 +15,6 @@ export interface FeedbackHandlerDeps {
 }
 
 const MAX_BODY_BYTES = 4_096;
-
-function resolveClientIp(req: IncomingMessage, trustProxy: boolean): string {
-  if (trustProxy) {
-    const forwarded = req.headers['x-forwarded-for'];
-    const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-    const first = raw?.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  return req.socket.remoteAddress ?? 'unknown';
-}
 
 async function readJsonBody(req: IncomingMessage): Promise<{ ok: true; text: string } | { ok: false }> {
   const chunks: Buffer[] = [];

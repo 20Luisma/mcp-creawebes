@@ -7,6 +7,7 @@ import type { ErrorLogger } from '../../infrastructure/logger.js';
 import type { McpUpstreamClient } from '../../infrastructure/mcpUpstreams.js';
 import type { FeedbackRateLimiter } from '../../infrastructure/rateLimiter.js';
 import type { SocrataExplorerClient } from '../../infrastructure/socrataExplorer.js';
+import { resolveClientIp } from './clientIp.js';
 
 export interface McpHandlerDeps {
   readonly config: AppConfig;
@@ -43,16 +44,6 @@ function sendMcpJson(
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(payload));
-}
-
-function resolveClientIp(req: IncomingMessage, trustProxy: boolean): string {
-  if (trustProxy) {
-    const forwarded = req.headers['x-forwarded-for'];
-    const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-    const first = raw?.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  return req.socket.remoteAddress ?? 'unknown';
 }
 
 async function readBody(req: IncomingMessage): Promise<{ ok: true; text: string } | { ok: false }> {

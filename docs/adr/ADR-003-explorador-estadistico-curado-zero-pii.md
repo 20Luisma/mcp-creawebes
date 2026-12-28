@@ -19,4 +19,5 @@ Abrir un explorador genérico hacia cualquier `dataset_id` público de internet 
 
 ## Consecuencias
 - **Positivas:** capacidad analítica tipo `es-ine/mcp` en un único endpoint público sin API keys, trazabilidad `CC BY 4.0` dinámica por respuesta y riesgo legal/RGPD minimizado por diseño (0 columnas nominales, 0 persistencia).
+- **Alcance de «Zero-PII by Design»:** significa ausencia de columnas nominales en la allowlist auditada, ausencia de persistencia propia (`no-store`, sin logs de filas) y ausencia de rastreo; no equivale a una certificación jurídica sobre los procesos internos de los portales externos.
 - **Compromisos:** añadir una nueva serie requiere auditar sus columnas en vivo y actualizar la allowlist en Git. Las 3 herramientas adicionales incrementan ligeramente el tamaño del catálogo enviado en `tools/list`. La publicación en Official MCP Registry (`server.json`) se valorará tras validar estabilidad en producción.
