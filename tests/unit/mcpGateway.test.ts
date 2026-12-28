@@ -32,9 +32,18 @@ describe('handleMcpJsonRpc', () => {
     );
     expect(init.kind).toBe('response');
     if (init.kind === 'response' && 'result' in init.body) {
-      const result = init.body.result as { protocolVersion: string; serverInfo: { name: string } };
+      const result = init.body.result as {
+        protocolVersion: string;
+        serverInfo: { name: string };
+        instructions: string;
+      };
       expect(result.protocolVersion).toBe('2025-06-18');
       expect(result.serverInfo.name).toBe('mcp-creawebes');
+      expect(result.instructions).toContain('analizar_zona_catalunya');
+      expect(result.instructions).toContain('listar_series_catalunya');
+      expect(result.instructions).toContain('inspeccionar_serie_catalunya');
+      expect(result.instructions).toContain('consultar_serie_catalunya');
+      expect(result.instructions).toContain('CC BY 4.0');
     }
 
     const initFallback = await handleMcpJsonRpc(

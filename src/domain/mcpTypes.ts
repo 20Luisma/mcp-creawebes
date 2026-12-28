@@ -92,5 +92,14 @@ export const MCP_DISCLAIMER_TEXT =
 export const ZERO_PII_GUARANTEE =
   'Zero-PII by Design: allowlist cerrada de 8 series estadísticas agregadas (CC BY 4.0 / Llicència Oberta Catalunya). Cero columnas nominales, cero persistencia y tope de 50 filas.';
 
-export const GATEWAY_INSTRUCTIONS =
-  `${MCP_ATTRIBUTION_TEXT} ${ZERO_PII_GUARANTEE} ${MCP_DISCLAIMER_TEXT} La herramienta local itv-calidad permanece exclusivamente en transporte stdio local.`;
+export const GATEWAY_INSTRUCTIONS = [
+  'Guía de uso para agentes IA:',
+  '1. Análisis territorial integral (vivienda, salud, educación e INE en una zona): comienza con `analizar_zona_catalunya`.',
+  '2. Consulta puntual de un dominio: utiliza las herramientas directas de Radar Vivienda BCN, Radar Salut CAT, Radar Escola CAT o Pulso Inmobiliario INE.',
+  '3. Exploración analítica o histórica (Zero-PII): sigue la secuencia `listar_series_catalunya` -> `inspeccionar_serie_catalunya` -> `consultar_serie_catalunya` sin inventar `serie_id` ni nombres de columnas.',
+  '4. Citas y rigor: incluye siempre fuente oficial, licencia (CC BY 4.0) y fecha `updatedAt`; distingue datos observados de inferencias; no elabores rankings arbitrarios ni ofrezcas asesoramiento médico, legal ni inmobiliario.',
+  MCP_ATTRIBUTION_TEXT,
+  ZERO_PII_GUARANTEE,
+  MCP_DISCLAIMER_TEXT,
+  'La herramienta local itv-calidad permanece exclusivamente en transporte stdio local.'
+].join(' ');
