@@ -152,6 +152,7 @@ export async function handleMcpHttpRequest(
     offlineFixtures: deps.config.offlineFixtures,
     upstreamClient: deps.upstreamClient,
     explorerClient: deps.explorerClient,
+    clientIp,
     checkToolRateLimit: (toolName) => {
       if (INE_SENSITIVE_TOOLS.has(toolName)) {
         return deps.ineRateLimiter.check(clientIp);

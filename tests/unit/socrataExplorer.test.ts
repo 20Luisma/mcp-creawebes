@@ -6,7 +6,7 @@ import { HttpSocrataExplorerClient } from '../../src/infrastructure/socrataExplo
 
 describe('HttpSocrataExplorerClient', () => {
   const config = loadConfig({ LOG_DIR: '/tmp/mcp-socrata-test-logs' });
-  const logger = new ErrorLogger(config.logDir, '');
+  const logger = new ErrorLogger(config.logDir);
 
   it('lists curated series filtered by domain without network calls', () => {
     const client = new HttpSocrataExplorerClient(config, logger, vi.fn<typeof fetch>());

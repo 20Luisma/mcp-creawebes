@@ -18,17 +18,13 @@ function sanitizeMeta(meta: Record<string, unknown> | undefined): Record<string,
 
 /** Fail-safe structured JSONL logger that never crashes the host process. */
 export class ErrorLogger {
-  constructor(
-    private readonly logDir: string,
-    private readonly sentryDsn: string
-  ) {}
+  constructor(private readonly logDir: string) {}
 
   private async write(level: 'info' | 'warn' | 'error', event: string, meta?: Record<string, unknown>): Promise<void> {
     const entry = {
       ts: new Date().toISOString(),
       level,
       event,
-      sentryConfigured: this.sentryDsn.length > 0,
       meta: sanitizeMeta(meta)
     };
     try {

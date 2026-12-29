@@ -105,7 +105,7 @@ describe('submitFeedback store', () => {
   };
 
   it('returns fixtures mode without touching disk or network', async () => {
-    const logger = new ErrorLogger('/tmp/mcp-creawebes-fb-test', '');
+    const logger = new ErrorLogger('/tmp/mcp-creawebes-fb-test');
     const res = await submitFeedback(sample, {
       offlineFixtures: true,
       logPath: '/tmp/never-created.jsonl',
@@ -119,7 +119,7 @@ describe('submitFeedback store', () => {
   it('persists locally when token missing or GitHub fails, and reports github on HTTP 201', async () => {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'cw-fb-'));
     const logPath = path.join(tmpDir, 'inbox.jsonl');
-    const logger = new ErrorLogger(tmpDir, '');
+    const logger = new ErrorLogger(tmpDir);
 
     try {
       const localOnly = await submitFeedback(sample, {

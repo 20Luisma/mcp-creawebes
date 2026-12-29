@@ -4,7 +4,6 @@ export interface AppConfig {
   readonly offlineFixtures: boolean;
   readonly trustProxy: boolean;
   readonly logDir: string;
-  readonly sentryDsn: string;
   readonly feedbackRepo: string;
   readonly feedbackToken: string;
   readonly feedbackLogPath: string;
@@ -66,7 +65,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     offlineFixtures: parseBoolean(env['OFFLINE_FIXTURES'], false),
     trustProxy: parseBoolean(env['TRUST_PROXY'], false),
     logDir: env['LOG_DIR']?.trim() || 'storage/logs',
-    sentryDsn: env['SENTRY_DSN']?.trim() || '',
     feedbackRepo: env['GITHUB_FEEDBACK_REPO']?.trim() || '20Luisma/creawebes-feedback',
     feedbackToken: env['GITHUB_FEEDBACK_TOKEN']?.trim() || '',
     feedbackLogPath: env['FEEDBACK_LOG_PATH']?.trim() || 'storage/feedback-inbox.jsonl',

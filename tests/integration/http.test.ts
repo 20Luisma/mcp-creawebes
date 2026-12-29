@@ -1,8 +1,10 @@
+import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../src/infrastructure/config.js';
 import { ErrorLogger } from '../../src/infrastructure/logger.js';
+import type { McpUpstreamClient } from '../../src/infrastructure/mcpUpstreams.js';
 import { FeedbackRateLimiter } from '../../src/infrastructure/rateLimiter.js';
 import { createHttpServer } from '../../src/interfaces/http/server.js';
 
@@ -16,6 +18,7 @@ async function startServer(options?: {
   mcpRateLimiter?: FeedbackRateLimiter;
   mcpIneRateLimiter?: FeedbackRateLimiter;
   mcpExplorerRateLimiter?: FeedbackRateLimiter;
+  upstreamClient?: McpUpstreamClient;
   trustProxy?: boolean;
 }) {
   const config = loadConfig({
@@ -24,7 +27,7 @@ async function startServer(options?: {
     ...(options?.feedbackLogPath ? { FEEDBACK_LOG_PATH: options.feedbackLogPath } : {}),
     LOG_DIR: '/tmp/mcp-creawebes-http-test-logs'
   });
-  const logger = new ErrorLogger(config.logDir, '');
+  const logger = new ErrorLogger(config.logDir);
   const server = createHttpServer({
     config,
     logger,
@@ -33,7 +36,8 @@ async function startServer(options?: {
     ...(options?.rateLimiter ? { rateLimiter: options.rateLimiter } : {}),
     ...(options?.mcpRateLimiter ? { mcpRateLimiter: options.mcpRateLimiter } : {}),
     ...(options?.mcpIneRateLimiter ? { mcpIneRateLimiter: options.mcpIneRateLimiter } : {}),
-    ...(options?.mcpExplorerRateLimiter ? { mcpExplorerRateLimiter: options.mcpExplorerRateLimiter } : {})
+    ...(options?.mcpExplorerRateLimiter ? { mcpExplorerRateLimiter: options.mcpExplorerRateLimiter } : {}),
+    ...(options?.upstreamClient ? { mcpUpstreamClient: options.upstreamClient } : {})
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
   servers.push(server);
@@ -370,6 +374,62 @@ describe('HTTP server integration', () => {
       })
     });
     expect(spoofedFb.status).toBe(429);
+  });
+
+  it('returns HTTP 400 on malformed request URL ("//[") and forwards X-Real-IP to MCP upstream', async () => {
+    const callMcpTool = vi.fn().mockResolvedValue({
+      content: [{ type: 'text', text: 'upstream ok' }],
+      isError: false
+    });
+    const upstreamClient: McpUpstreamClient = {
+      callMcpTool,
+      callPulsoTool: vi.fn()
+    };
+    const baseUrl = await startServer({
+      offlineFixtures: false,
+      trustProxy: true,
+      upstreamClient
+    });
+
+    const malformed = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const target = new URL(baseUrl);
+      const req = http.request(
+        { hostname: target.hostname, port: target.port, path: '//[', method: 'GET' },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () =>
+            resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') })
+          );
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    expect(malformed.status).toBe(400);
+    expect(malformed.body).toContain('invalid_url');
+
+    const forwarded = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Real-IP': '203.0.113.55',
+        'X-Forwarded-For': '192.0.2.9, 203.0.113.55'
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'list_locations', arguments: {} }
+      })
+    });
+    expect(forwarded.status).toBe(200);
+    expect(callMcpTool).toHaveBeenCalledWith(
+      'escola',
+      'list_locations',
+      {},
+      { clientIp: '203.0.113.55' }
+    );
   });
 
   it('returns HTTP 503 when feedback cannot be persisted locally or to GitHub', async () => {

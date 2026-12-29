@@ -86,44 +86,44 @@ export function extractCoordsFromResult(result: McpToolResult): Coords | null {
   return payload ? findCoordsDeep(payload) : null;
 }
 
-function extractAbsPrefix(absName: string): string | undefined {
-  const parts = absName.split(/\s+[—–-]\s+/);
-  const prefix = parts[0]?.trim();
-  return prefix && prefix.length >= 2 ? prefix : undefined;
+function readNonEmptyString(record: Record<string, unknown>, keys: readonly string[]): string | undefined {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return undefined;
 }
 
-/** Extracts the verified municipality/city from a `get_health_radiografia` ABS record. */
+const MUNICIPALITY_KEYS = ['officialMunicipality', 'municipality', 'municipi', 'municipio'] as const;
+
+/**
+ * Extracts only officially verified territory/municipality fields from a
+ * `get_health_radiografia` payload. Never infers Barcelona from substrings like
+ * "eixample" and never treats an ABS name prefix as a municipality.
+ */
 export function extractHealthTerritory(result: McpToolResult): HealthTerritoryInfo {
   if (result.isError) return { isBarcelonaCity: false };
   const payload = parseResultPayload(result);
   if (!payload) return { isBarcelonaCity: false };
 
   const absRaw = payload['abs'];
-  if (typeof absRaw === 'string') {
-    const norm = normalizePlaceName(absRaw);
-    if (norm.includes('barcelona') || norm.includes('eixample')) {
-      return { isBarcelonaCity: true, municipality: 'Barcelona' };
-    }
-    const prefix = extractAbsPrefix(absRaw);
-    return prefix ? { isBarcelonaCity: false, municipality: prefix } : { isBarcelonaCity: false };
-  }
-
-  if (typeof absRaw !== 'object' || absRaw === null) {
-    return { isBarcelonaCity: false };
-  }
-
-  const abs = absRaw as Record<string, unknown>;
-  const regionName = typeof abs['healthRegionName'] === 'string' ? abs['healthRegionName'] : '';
-  const absName = typeof abs['name'] === 'string' ? abs['name'] : '';
+  const abs = typeof absRaw === 'object' && absRaw !== null ? (absRaw as Record<string, unknown>) : null;
+  const regionName = abs && typeof abs['healthRegionName'] === 'string' ? abs['healthRegionName'] : '';
 
   if (normalizePlaceName(regionName) === 'barcelona ciutat') {
     return { isBarcelonaCity: true, municipality: 'Barcelona' };
   }
 
-  const prefix = extractAbsPrefix(absName);
-  if (!prefix) return { isBarcelonaCity: false };
-  if (normalizePlaceName(prefix) === 'barcelona') {
-    return { isBarcelonaCity: true, municipality: 'Barcelona' };
+  const officialMunicipality =
+    (abs ? readNonEmptyString(abs, MUNICIPALITY_KEYS) : undefined) ??
+    readNonEmptyString(payload, MUNICIPALITY_KEYS);
+  if (!officialMunicipality) {
+    return { isBarcelonaCity: false };
   }
-  return { isBarcelonaCity: false, municipality: prefix };
+  return {
+    isBarcelonaCity: isBarcelonaName(officialMunicipality),
+    municipality: officialMunicipality
+  };
 }
