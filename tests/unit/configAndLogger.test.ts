@@ -25,14 +25,12 @@ describe('loadConfig', () => {
       PORT: '5000',
       HOST: '0.0.0.0',
       OFFLINE_FIXTURES: 'false',
-      LOG_DIR: '/tmp/custom-logs',
-      SENTRY_DSN: 'https://example@sentry.invalid/1'
+      LOG_DIR: '/tmp/custom-logs'
     });
     expect(custom.port).toBe(5000);
     expect(custom.host).toBe('0.0.0.0');
     expect(custom.offlineFixtures).toBe(false);
     expect(custom.logDir).toBe('/tmp/custom-logs');
-    expect(custom.sentryDsn).toBe('https://example@sentry.invalid/1');
 
     const invalid = loadConfig({ PORT: '999999', OFFLINE_FIXTURES: 'maybe' });
     expect(invalid.port).toBe(4194);
@@ -67,7 +65,7 @@ describe('ErrorLogger', () => {
     const logDir = await mkdtemp(path.join(os.tmpdir(), 'mcp-hub-log-'));
     tempDirs.push(logDir);
 
-    const logger = new ErrorLogger(logDir, '');
+    const logger = new ErrorLogger(logDir);
     logger.info('boot', { token: 'secret-value', ok: true });
     logger.warn('slow_upstream', { api_key: 'abc' });
     logger.error('boom', { password: 'pw' });
@@ -79,7 +77,7 @@ describe('ErrorLogger', () => {
     expect(content).not.toContain('pw');
     expect(content).toContain('[REDACTED]');
 
-    const brokenLogger = new ErrorLogger('/dev/null/impossible-dir', 'dsn');
+    const brokenLogger = new ErrorLogger('/dev/null/impossible-dir');
     expect(() => brokenLogger.error('ignored', { dsn: 'hidden' })).not.toThrow();
   });
 });

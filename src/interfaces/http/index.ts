@@ -4,7 +4,7 @@ import { ErrorLogger } from '../../infrastructure/logger.js';
 import { createHttpServer } from './server.js';
 
 const config = loadConfig();
-const logger = new ErrorLogger(config.logDir, config.sentryDsn);
+const logger = new ErrorLogger(config.logDir);
 const publicDir = path.resolve(process.cwd(), 'public');
 const server = createHttpServer({ config, logger, publicDir });
 

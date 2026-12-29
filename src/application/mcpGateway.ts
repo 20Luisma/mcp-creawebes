@@ -19,6 +19,7 @@ export interface McpGatewayDeps {
   readonly offlineFixtures: boolean;
   readonly upstreamClient: McpUpstreamClient;
   readonly explorerClient?: SocrataExplorerClient;
+  readonly clientIp?: string;
   readonly checkToolRateLimit?: (toolName: string) => {
     readonly allowed: boolean;
     readonly retryAfterSeconds: number;
@@ -108,10 +109,14 @@ async function dispatchSingleTool(
     return callFixtureTool(toolName, args);
   }
   if (backend === 'vivienda' || backend === 'salut' || backend === 'escola') {
-    return deps.upstreamClient.callMcpTool(backend, toolName, args);
+    return deps.clientIp
+      ? deps.upstreamClient.callMcpTool(backend, toolName, args, { clientIp: deps.clientIp })
+      : deps.upstreamClient.callMcpTool(backend, toolName, args);
   }
   if (backend === 'pulso') {
-    return deps.upstreamClient.callPulsoTool(toolName as PulsoToolName, args);
+    return deps.clientIp
+      ? deps.upstreamClient.callPulsoTool(toolName as PulsoToolName, args, { clientIp: deps.clientIp })
+      : deps.upstreamClient.callPulsoTool(toolName as PulsoToolName, args);
   }
   return {
     content: [{ type: 'text', text: `Ruta no configurada para "${toolName}".` }],

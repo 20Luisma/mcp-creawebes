@@ -169,7 +169,7 @@ describe('handleMcpJsonRpc', () => {
 
 describe('HttpMcpUpstreamClient', () => {
   const config = loadConfig({ LOG_DIR: '/tmp/mcp-upstream-test-logs' });
-  const logger = new ErrorLogger(config.logDir, '');
+  const logger = new ErrorLogger(config.logDir);
 
   it('handles JSON, SSE, HTTP errors, and network failures for MCP backends', async () => {
     const fetchMock = vi
@@ -332,10 +332,84 @@ describe('HttpMcpUpstreamClient', () => {
     expect(res.structuredContent?.['ambiguous']).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it('forwards client IP headers to Pulso INE and rejects oversized responses', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            total: 1,
+            territorios: [{ codigoIne: '08019', municipio: 'Barcelona', provincia: 'Barcelona' }]
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(new Response('z'.repeat(3 * 1024 * 1024), { status: 200 }));
+
+    const client = new HttpMcpUpstreamClient(config, logger, fetchMock);
+    const ok = await client.callPulsoTool(
+      'buscar_municipios_ine',
+      { q: 'Barcelona', limit: 5 },
+      { clientIp: '203.0.113.77' }
+    );
+    expect(ok.isError).toBe(false);
+    const sentHeaders = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(sentHeaders['X-Real-IP']).toBe('203.0.113.77');
+    expect(sentHeaders['X-Forwarded-For']).toBe('203.0.113.77');
+
+    const tooLarge = await client.callPulsoTool('buscar_municipios_ine', { q: 'Barcelona', limit: 5 });
+    expect(tooLarge.isError).toBe(true);
+  });
 });
 
 describe('executeAnalizarZonaCatalunya', () => {
-  it('does not treat L’Hospitalet coordinates as Barcelona and skips housing outside Barcelona', async () => {
+  it('never infers Barcelona from "eixample" nor treats ABS name as municipality', async () => {
+    const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
+    const res = await executeAnalizarZonaCatalunya(
+      { lat: 41.3597, lng: 2.0997 },
+      async (tool, args) => {
+        calls.push({ tool, args });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                abs: {
+                  name: "L'Hospitalet de Llobregat - 01 Centre",
+                  healthRegionName: 'Barcelona Metropolitana Sud'
+                }
+              })
+            }
+          ],
+          isError: false
+        };
+      }
+    );
+    expect(res.isError).toBe(false);
+    const sections = res.structuredContent?.['sections'] as Record<string, { status: string; reason?: string }>;
+    expect(sections['vivienda']?.status).toBe('skipped');
+    expect(sections['vivienda']?.reason).toBe('outside_barcelona');
+    expect(sections['salut']?.status).toBe('ok');
+    expect(sections['escola']?.status).toBe('skipped');
+    expect(sections['escola']?.reason).toBe('municipality_required_for_coords');
+    expect(sections['ine']?.status).toBe('skipped');
+    expect(sections['ine']?.reason).toBe('municipality_required_for_coords');
+    expect(calls.some((c) => c.tool === 'analizar_coordenadas_barcelona')).toBe(false);
+
+    const eixampleString = await executeAnalizarZonaCatalunya(
+      { lat: 41.3917, lng: 2.1649 },
+      async () => ({
+        content: [{ type: 'text', text: JSON.stringify({ abs: 'ABS Eixample 01' }) }],
+        isError: false
+      })
+    );
+    const eixSections = eixampleString.structuredContent?.['sections'] as Record<string, { status: string }>;
+    expect(eixSections['vivienda']?.status).toBe('skipped');
+    expect(eixSections['escola']?.status).toBe('skipped');
+    expect(eixSections['ine']?.status).toBe('skipped');
+  });
+
+  it('uses explicit official municipality and Barcelona Ciutat region when provided', async () => {
     const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
     const res = await executeAnalizarZonaCatalunya(
       { lat: 41.3597, lng: 2.0997 },
@@ -349,6 +423,7 @@ describe('executeAnalizarZonaCatalunya', () => {
                 text: JSON.stringify({
                   abs: {
                     name: "L'Hospitalet de Llobregat - 01 Centre",
+                    municipality: "L'Hospitalet de Llobregat",
                     healthRegionName: 'Barcelona Metropolitana Sud'
                   }
                 })
@@ -367,8 +442,6 @@ describe('executeAnalizarZonaCatalunya', () => {
     expect(res.isError).toBe(false);
     const sections = res.structuredContent?.['sections'] as Record<string, { status: string; reason?: string }>;
     expect(sections['vivienda']?.status).toBe('skipped');
-    expect(sections['vivienda']?.reason).toBe('outside_barcelona');
-    expect(sections['salut']?.status).toBe('ok');
     expect(sections['escola']?.status).toBe('ok');
     expect(sections['ine']?.status).toBe('ok');
     expect(calls.find((c) => c.tool === 'get_territory_radiografia')?.args['municipi']).toBe(
@@ -377,7 +450,30 @@ describe('executeAnalizarZonaCatalunya', () => {
     expect(calls.find((c) => c.tool === 'obtener_ficha_ine_municipio')?.args['municipio']).toBe(
       "L'Hospitalet de Llobregat"
     );
-    expect(calls.some((c) => c.tool === 'analizar_coordenadas_barcelona')).toBe(false);
+
+    const bcnRegion = await executeAnalizarZonaCatalunya(
+      { lat: 41.3917, lng: 2.1649 },
+      async (tool) => {
+        if (tool === 'get_health_radiografia') {
+          return {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  abs: { name: 'Eixample 01', healthRegionName: 'Barcelona Ciutat' }
+                })
+              }
+            ],
+            isError: false
+          };
+        }
+        return { content: [{ type: 'text', text: 'ok' }], structuredContent: { ok: true }, isError: false };
+      }
+    );
+    const bcnSections = bcnRegion.structuredContent?.['sections'] as Record<string, { status: string }>;
+    expect(bcnSections['vivienda']?.status).toBe('ok');
+    expect(bcnSections['escola']?.status).toBe('ok');
+    expect(bcnSections['ine']?.status).toBe('ok');
   });
 
   it('skips housing, escola, and ine when coords-only health lookup cannot identify municipality', async () => {
