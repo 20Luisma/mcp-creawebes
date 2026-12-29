@@ -15,16 +15,16 @@ describe('resolveClientIp', () => {
   it('prefers X-Real-IP over spoofable X-Forwarded-For entries', () => {
     const req = fakeReq({
       'x-real-ip': '203.0.113.9',
-      'x-forwarded-for': '1.2.3.4, 5.6.7.8, 203.0.113.9'
+      'x-forwarded-for': '192.0.2.10, 192.0.2.20, 203.0.113.9'
     });
     expect(resolveClientIp(req, true)).toBe('203.0.113.9');
   });
 
   it('uses the last hop of X-Forwarded-For when X-Real-IP is missing', () => {
-    const req = fakeReq({ 'x-forwarded-for': '1.2.3.4, 198.51.100.77' });
+    const req = fakeReq({ 'x-forwarded-for': '192.0.2.10, 198.51.100.77' });
     expect(resolveClientIp(req, true)).toBe('198.51.100.77');
 
-    const arrReq = fakeReq({ 'x-forwarded-for': ['9.9.9.9', '198.51.100.88'] });
+    const arrReq = fakeReq({ 'x-forwarded-for': ['192.0.2.30', '198.51.100.88'] });
     expect(resolveClientIp(arrReq, true)).toBe('198.51.100.88');
   });
 

@@ -9,3 +9,5 @@ playwright-report/
 test-results/
 storage/
 .DS_Store
+MEMORY.md
+memory_backups/
