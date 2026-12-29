@@ -84,14 +84,14 @@ describe('FeedbackRateLimiter', () => {
   it('enforces max requests per window and resets after expiry', () => {
     let now = 1_000;
     const limiter = new FeedbackRateLimiter(2, 10_000, () => now);
-    expect(limiter.check('1.2.3.4').allowed).toBe(true);
-    expect(limiter.check('1.2.3.4').allowed).toBe(true);
-    const blocked = limiter.check('1.2.3.4');
+    expect(limiter.check('192.0.2.40').allowed).toBe(true);
+    expect(limiter.check('192.0.2.40').allowed).toBe(true);
+    const blocked = limiter.check('192.0.2.40');
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterSeconds).toBe(10);
 
     now += 10_001;
-    expect(limiter.check('1.2.3.4').allowed).toBe(true);
+    expect(limiter.check('192.0.2.40').allowed).toBe(true);
   });
 });
 

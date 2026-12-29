@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { ALLOWED_HEALTH_SLUGS } from '../../domain/catalog.js';
@@ -161,17 +161,35 @@ async function handleRequest(
   const headOnly = method === 'HEAD';
 
   if (url.pathname === '/api/health') {
-    sendJson(
-      res,
-      200,
-      {
-        status: 'ok',
-        service: 'mcp-creawebes',
-        mode: deps.config.offlineFixtures ? 'fixtures' : 'live',
-        timestamp: new Date().toISOString()
-      },
-      headOnly
-    );
+    const uptimeSeconds = Math.round(process.uptime());
+    try {
+      await access(path.join(deps.publicDir, 'index.html'));
+      sendJson(
+        res,
+        200,
+        {
+          status: 'ok',
+          service: 'mcp-creawebes',
+          mode: deps.config.offlineFixtures ? 'fixtures' : 'live',
+          uptimeSeconds,
+          timestamp: new Date().toISOString()
+        },
+        headOnly
+      );
+    } catch {
+      sendJson(
+        res,
+        503,
+        {
+          status: 'degraded',
+          service: 'mcp-creawebes',
+          error: 'public_assets_unavailable',
+          uptimeSeconds,
+          timestamp: new Date().toISOString()
+        },
+        headOnly
+      );
+    }
     return;
   }
 
