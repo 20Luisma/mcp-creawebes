@@ -16,7 +16,7 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 DEPLOY_HOST="${DEPLOY_HOST:-}"
-DEPLOY_USER="${DEPLOY_USER:-root}"
+DEPLOY_USER="${DEPLOY_USER:-}"
 DEPLOY_PORT="${DEPLOY_PORT:-22}"
 DEPLOY_KEY="${DEPLOY_KEY:-}"
 DEPLOY_PATH="${DEPLOY_PATH:-/opt/mcp-creawebes}"
@@ -34,8 +34,8 @@ if [[ "$DRY_RUN" == "true" ]]; then
   exit 0
 fi
 
-if [[ -z "$DEPLOY_HOST" ]]; then
-  echo "Error: define DEPLOY_HOST en .env.deploy (basado en .env.deploy.example)." >&2
+if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_USER" ]]; then
+  echo "Error: define DEPLOY_HOST y DEPLOY_USER en .env.deploy (basado en .env.deploy.example)." >&2
   exit 1
 fi
 

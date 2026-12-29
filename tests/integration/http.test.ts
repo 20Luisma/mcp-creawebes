@@ -326,7 +326,7 @@ describe('HTTP server integration', () => {
       headers: {
         'Content-Type': 'application/json',
         'X-Real-IP': '198.51.100.10',
-        'X-Forwarded-For': '1.1.1.1, 198.51.100.10'
+        'X-Forwarded-For': '192.0.2.1, 198.51.100.10'
       },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
     });
@@ -337,7 +337,7 @@ describe('HTTP server integration', () => {
       headers: {
         'Content-Type': 'application/json',
         'X-Real-IP': '198.51.100.10',
-        'X-Forwarded-For': '2.2.2.2, 198.51.100.10'
+        'X-Forwarded-For': '192.0.2.2, 198.51.100.10'
       },
       body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' })
     });
@@ -347,7 +347,7 @@ describe('HTTP server integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Forwarded-For': '3.3.3.3, 198.51.100.20'
+        'X-Forwarded-For': '192.0.2.3, 198.51.100.20'
       },
       body: JSON.stringify({
         app: 'escola',
@@ -361,7 +361,7 @@ describe('HTTP server integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Forwarded-For': '4.4.4.4, 198.51.100.20'
+        'X-Forwarded-For': '192.0.2.4, 198.51.100.20'
       },
       body: JSON.stringify({
         app: 'escola',
