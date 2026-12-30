@@ -11,3 +11,4 @@ storage/
 .DS_Store
 MEMORY.md
 memory_backups/
+tests/live/reports/
