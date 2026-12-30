@@ -73,7 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mcpEscolaUrl: parseUrl(env['MCP_UPSTREAM_ESCOLA_URL'], 'http://127.0.0.1:4192/mcp'),
     mcpPulsoUrl: parseUrl(env['MCP_UPSTREAM_PULSO_URL'], 'http://127.0.0.1:4180'),
     mcpTimeoutMs: parseBoundedInt(env['MCP_TIMEOUT_MS'], 10_000, 500, 60_000),
-    mcpIneTimeoutMs: parseBoundedInt(env['MCP_INE_TIMEOUT_MS'], 22_000, 500, 60_000),
+    mcpIneTimeoutMs: parseBoundedInt(env['MCP_INE_TIMEOUT_MS'], 35_000, 500, 60_000),
     mcpRateLimitMax: parseBoundedInt(env['MCP_RATE_LIMIT_MAX'], 60, 1, 1_000),
     mcpIneRateLimitMax: parseBoundedInt(env['MCP_INE_RATE_LIMIT_MAX'], 12, 1, 200),
     mcpExplorerRateLimitMax: parseBoundedInt(env['MCP_EXPLORER_RATE_LIMIT_MAX'], 15, 1, 200),
