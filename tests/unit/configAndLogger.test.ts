@@ -58,6 +58,18 @@ describe('loadConfig', () => {
     expect(mcpCustom.mcpIneRateLimitMax).toBe(5);
     expect(mcpCustom.mcpExplorerRateLimitMax).toBe(9);
   });
+
+  it('keeps Nginx /mcp proxy_read_timeout strictly above default mcpIneTimeoutMs', async () => {
+    const defaults = loadConfig({});
+    const templatePath = path.resolve(process.cwd(), 'deploy/nginx-mcp-creawebes.conf.template');
+    const template = await readFile(templatePath, 'utf8');
+    const mcpBlock = template.match(/location\s*=\s*\/mcp\s*\{([\s\S]*?)\}/);
+    expect(mcpBlock?.[1]).toBeTruthy();
+    const timeoutMatch = mcpBlock?.[1]?.match(/proxy_read_timeout\s+(\d+)s\s*;/);
+    expect(timeoutMatch?.[1]).toBeTruthy();
+    const nginxTimeoutMs = Number(timeoutMatch?.[1]) * 1000;
+    expect(nginxTimeoutMs).toBeGreaterThan(defaults.mcpIneTimeoutMs);
+  });
 });
 
 describe('ErrorLogger', () => {
