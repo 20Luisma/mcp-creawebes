@@ -1,0 +1,62 @@
+name: Uptime Monitor
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check public health endpoints
+        shell: bash
+        run: |
+          set -u
+          URLS=(
+            "https://mcp.creawebes.com/"
+            "https://mcp.creawebes.com/status/viviendabcn"
+            "https://mcp.creawebes.com/status/salut"
+            "https://mcp.creawebes.com/status/escola"
+            "https://mcp.creawebes.com/status/pulso"
+            "https://mcp.creawebes.com/status/margen"
+          )
+
+          check_url() {
+            local url="$1"
+            curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$url" || echo "000"
+          }
+
+          FAILED=0
+          {
+            echo "## Estado de disponibilidad (Uptime Monitor)"
+            echo ""
+            echo "| Endpoint | Estado | HTTP |"
+            echo "|---|---|---:|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for url in "${URLS[@]}"; do
+            code="$(check_url "$url")"
+            if [ "$code" != "200" ]; then
+              sleep 15
+              code="$(check_url "$url")"
+            fi
+
+            if [ "$code" = "200" ]; then
+              echo "OK   $code $url"
+              echo "| \`$url\` | OK | $code |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "FAIL $code $url"
+              echo "| \`$url\` | FALLO | $code |" >> "$GITHUB_STEP_SUMMARY"
+              FAILED=1
+            fi
+          done
+
+          if [ "$FAILED" -ne 0 ]; then
+            echo "Uno o más endpoints no respondieron HTTP 200 tras reintento."
+            exit 1
+          fi
