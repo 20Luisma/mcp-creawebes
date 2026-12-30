@@ -1,0 +1,23 @@
+{
+  "name": "regression",
+  "description": "Casos históricos que detectaron fallos reales en producción o límites extremos de las APIs oficiales.",
+  "vivienda": [
+    "Carrer de Muntaner 200",
+    "Passeig de la Zona Franca 150",
+    "Avinguda del Paral·lel 110"
+  ],
+  "salut": [
+    { "label": "Roses", "lat": 42.262, "lng": 3.1769 },
+    { "label": "Vielha e Mijaran", "lat": 42.7026, "lng": 0.7955 }
+  ],
+  "ine": [
+    { "label": "L'Alfàs del Pi", "codigoIne": "03011" },
+    { "label": "València", "codigoIne": "46250" },
+    { "label": "La Línea de la Concepción", "codigoIne": "11022" },
+    { "label": "Logroño", "codigoIne": "26089" },
+    { "label": "Cuenca", "codigoIne": "16078" },
+    { "label": "Soria", "codigoIne": "42173" },
+    { "label": "Ceuta", "codigoIne": "51001" },
+    { "label": "Illán de Vacas", "codigoIne": "45080" }
+  ]
+}
