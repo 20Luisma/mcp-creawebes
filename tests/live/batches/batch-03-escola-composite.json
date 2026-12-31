@@ -1,0 +1,222 @@
+{
+  "name": "batch-03-escola-composite",
+  "description": "Tanda 3 en vivo (40 consultas): Radar Escola CAT (16), herramientas compuestas (12) y Socrata Explorer Zero-PII (12).",
+  "escola": [
+    { "kind": "radiografia", "label": "Barcelona i3", "municipi": "Barcelona", "codiMunicipi": "08019", "etapa": "i3" },
+    { "kind": "radiografia", "label": "L'Hospitalet de Llobregat i3", "municipi": "L'Hospitalet de Llobregat", "codiMunicipi": "08101", "etapa": "i3" },
+    { "kind": "radiografia", "label": "Badalona i3", "municipi": "Badalona", "codiMunicipi": "08015", "etapa": "i3" },
+    { "kind": "radiografia", "label": "Sabadell eso", "municipi": "Sabadell", "codiMunicipi": "08187", "etapa": "eso" },
+    { "kind": "radiografia", "label": "Terrassa primaria", "municipi": "Terrassa", "codiMunicipi": "08279", "etapa": "primaria" },
+    { "kind": "radiografia", "label": "Girona eso", "municipi": "Girona", "codiMunicipi": "17079", "etapa": "eso" },
+    { "kind": "radiografia", "label": "Tarragona batxillerat", "municipi": "Tarragona", "codiMunicipi": "43148", "etapa": "batxillerat" },
+    { "kind": "radiografia", "label": "Lleida i3", "municipi": "Lleida", "codiMunicipi": "25120", "etapa": "i3" },
+    { "kind": "radiografia", "label": "Reus eso", "municipi": "Reus", "codiMunicipi": "43123", "etapa": "eso" },
+    { "kind": "radiografia", "label": "Mataró batxillerat", "municipi": "Mataró", "codiMunicipi": "08121", "etapa": "batxillerat" },
+    { "kind": "centre", "label": "Sagrat Cor-Esclaves (08005771)", "codiCentre": "08005771", "codiMunicipi": "08019" },
+    { "kind": "centre", "label": "Fax L'Hospitalet (08018467)", "codiCentre": "08018467", "codiMunicipi": "08101" },
+    { "kind": "centre", "label": "Sant Jaume Lleida (25002623)", "codiCentre": "25002623", "codiMunicipi": "25120" },
+    { "kind": "centre", "label": "Escola de Pràctiques Tarragona (43003690)", "codiCentre": "43003690", "codiMunicipi": "43148" },
+    { "kind": "search", "label": "search Girona i3", "municipi": "Girona", "codiMunicipi": "17079", "etapa": "i3", "limit": 20 },
+    { "kind": "search", "label": "search Sabadell eso (onlyWithOffer)", "municipi": "Sabadell", "codiMunicipi": "08187", "etapa": "eso", "onlyWithOffer": true, "limit": 20 }
+  ],
+  "composite": [
+    {
+      "kind": "zona",
+      "label": "zona Carrer de Balmes 100",
+      "args": { "direccion": "Carrer de Balmes 100", "etapa": "i3" },
+      "expect": {
+        "municipio": "Barcelona",
+        "codigoIne": "08019",
+        "sections": { "vivienda": "ok", "salut": "ok", "escola": "ok", "ine": "ok" }
+      }
+    },
+    {
+      "kind": "zona",
+      "label": "zona Carrer de la Diputació 160",
+      "args": { "direccion": "Carrer de la Diputació 160", "etapa": "i3" },
+      "expect": {
+        "municipio": "Barcelona",
+        "codigoIne": "08019",
+        "sections": { "vivienda": "ok", "salut": "ok", "escola": "ok", "ine": "ok" }
+      }
+    },
+    {
+      "kind": "zona",
+      "label": "zona municipio Girona",
+      "args": { "municipio": "Girona", "etapa": "i3" },
+      "expect": {
+        "municipio": "Girona",
+        "codigoIne": "17079",
+        "sections": { "vivienda": "skipped", "salut": "ok", "escola": "ok", "ine": "ok" },
+        "reasons": { "vivienda": "outside_barcelona" }
+      }
+    },
+    {
+      "kind": "zona",
+      "label": "zona municipio L'Hospitalet",
+      "args": { "municipio": "L'Hospitalet de Llobregat", "etapa": "i3" },
+      "expect": {
+        "municipio": "L'Hospitalet de Llobregat",
+        "codigoIne": "08101",
+        "sections": { "vivienda": "skipped", "salut": "ok", "escola": "ok", "ine": "ok" },
+        "reasons": { "vivienda": "outside_barcelona" }
+      }
+    },
+    {
+      "kind": "zona",
+      "label": "zona coords Barcelona",
+      "args": { "lat": 41.3917, "lng": 2.1649, "etapa": "i3" },
+      "expect": {
+        "municipio": "Barcelona",
+        "codigoIne": "08019",
+        "sections": { "vivienda": "ok", "salut": "ok", "escola": "ok", "ine": "ok" }
+      }
+    },
+    {
+      "kind": "zona",
+      "label": "zona coords L'Hospitalet (sin municipio)",
+      "args": { "lat": 41.3597, "lng": 2.0997 },
+      "expect": {
+        "municipio": null,
+        "sections": { "vivienda": "skipped", "salut": "ok", "escola": "skipped", "ine": "skipped" },
+        "reasons": {
+          "vivienda": "outside_barcelona",
+          "escola": "municipality_required_for_coords",
+          "ine": "municipality_required_for_coords"
+        }
+      }
+    },
+    { "kind": "comparar", "label": "Balmes 100 vs Muntaner 200", "direccionA": "Carrer de Balmes 100", "direccionB": "Carrer de Muntaner 200" },
+    { "kind": "comparar", "label": "Diputació 160 vs Diagonal 400", "direccionA": "Carrer de la Diputació 160", "direccionB": "Avinguda Diagonal 400" },
+    { "kind": "comparar", "label": "Sants 100 vs Rambla del Poblenou 80", "direccionA": "Carrer de Sants 100", "direccionB": "Rambla del Poblenou 80" },
+    { "kind": "comparar", "label": "Gran de Gràcia 80 vs Mallorca 250", "direccionA": "Carrer Gran de Gràcia 80", "direccionB": "Carrer de Mallorca 250" },
+    { "kind": "comparar", "label": "Pg. Sant Joan 90 vs Provença 200", "direccionA": "Passeig de Sant Joan 90", "direccionB": "Carrer de Provença 200" },
+    { "kind": "comparar", "label": "Via Laietana 40 vs Paral·lel 110", "direccionA": "Via Laietana 40", "direccionB": "Avinguda del Paral·lel 110" }
+  ],
+  "explorer": [
+    { "kind": "list", "label": "listar todas las series", "args": {}, "expectedTotal": 8 },
+    { "kind": "list", "label": "listar series ambito salut", "args": { "ambito": "salut" }, "expectedTotal": 3 },
+    { "kind": "inspect", "label": "inspeccionar sivic_infeccions", "serieId": "sivic_infeccions", "expectedDatasetId": "44sy-txnv" },
+    { "kind": "inspect", "label": "inspeccionar qualitat_aire_catalunya", "serieId": "qualitat_aire_catalunya", "expectedDatasetId": "tasf-thgu" },
+    {
+      "kind": "query",
+      "label": "query sivic_infeccions 2026",
+      "expectedDatasetId": "44sy-txnv",
+      "args": {
+        "serie_id": "sivic_infeccions",
+        "filtros": [{ "campo": "any", "operador": "eq", "valor": "2026" }],
+        "agrupar_por": ["any", "diagnostic"],
+        "metricas": [{ "fn": "sum", "campo": "casos", "alias": "total_casos" }],
+        "ordenar_por": "total_casos",
+        "direccion": "desc",
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query sivic_vacunacio VRS 2026",
+      "expectedDatasetId": "hxw8-ertk",
+      "args": {
+        "serie_id": "sivic_vacunacio",
+        "filtros": [{ "campo": "campanya", "operador": "eq", "valor": "VRS: Campanya 2026" }],
+        "agrupar_por": ["campanya"],
+        "metricas": [{ "fn": "sum", "campo": "recompte", "alias": "total_vacunats" }],
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query catsalut_poblacio_abs 2026",
+      "expectedDatasetId": "ftq4-h9vk",
+      "args": {
+        "serie_id": "catsalut_poblacio_abs",
+        "filtros": [{ "campo": "any", "operador": "eq", "valor": 2026 }],
+        "agrupar_por": ["any"],
+        "metricas": [{ "fn": "sum", "campo": "poblacio_oficial", "alias": "total_poblacio" }],
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query incasol_lloguer_municipis BCN 2024",
+      "expectedDatasetId": "qww9-bvhh",
+      "args": {
+        "serie_id": "incasol_lloguer_municipis",
+        "filtros": [
+          { "campo": "nom_territori", "operador": "eq", "valor": "Barcelona" },
+          { "campo": "any", "operador": "eq", "valor": 2024 }
+        ],
+        "agrupar_por": ["nom_territori", "any"],
+        "metricas": [
+          { "fn": "avg", "campo": "renda", "alias": "renda_mitjana" },
+          { "fn": "sum", "campo": "habitatges", "alias": "total_habitatges" }
+        ],
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query icaen_energia_edificis BCN (Zero-PII)",
+      "expectedDatasetId": "j6ii-t3w2",
+      "forbidKeys": ["adreca", "referencia_cadastral", "pis", "porta"],
+      "args": {
+        "serie_id": "icaen_energia_edificis",
+        "filtros": [{ "campo": "poblacio", "operador": "eq", "valor": "Barcelona" }],
+        "agrupar_por": ["qualificaci_de_consum_d"],
+        "metricas": [{ "fn": "count", "campo": "poblacio", "alias": "total_certificats" }],
+        "ordenar_por": "total_certificats",
+        "direccion": "desc",
+        "limit": 7
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query educacio_preinscripcio_obligatoria BCN",
+      "expectedDatasetId": "99md-r3rq",
+      "args": {
+        "serie_id": "educacio_preinscripcio_obligatoria",
+        "filtros": [
+          { "campo": "curs", "operador": "eq", "valor": "2026-2027" },
+          { "campo": "codi_municipi_5", "operador": "eq", "valor": "08019" },
+          { "campo": "nivell", "operador": "eq", "valor": 1 }
+        ],
+        "agrupar_por": ["nom_ensenyament"],
+        "metricas": [{ "fn": "sum", "campo": "places_ofertades_a_la", "alias": "total_places" }],
+        "ordenar_por": "total_places",
+        "direccion": "desc",
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query educacio_preinscripcio_postobligatoria Tarragona",
+      "expectedDatasetId": "wjaf-jxmt",
+      "args": {
+        "serie_id": "educacio_preinscripcio_postobligatoria",
+        "filtros": [
+          { "campo": "curs", "operador": "eq", "valor": "2026/2027" },
+          { "campo": "codi_municipi_5", "operador": "eq", "valor": "43148" }
+        ],
+        "agrupar_por": ["nom_ensenyament"],
+        "metricas": [{ "fn": "sum", "campo": "assginacions_1a_peticio", "alias": "total_1a" }],
+        "ordenar_por": "total_1a",
+        "direccion": "desc",
+        "limit": 5
+      }
+    },
+    {
+      "kind": "query",
+      "label": "query qualitat_aire_catalunya BCN",
+      "expectedDatasetId": "tasf-thgu",
+      "args": {
+        "serie_id": "qualitat_aire_catalunya",
+        "filtros": [{ "campo": "municipi", "operador": "eq", "valor": "Barcelona" }],
+        "agrupar_por": ["municipi", "contaminant"],
+        "metricas": [{ "fn": "count", "campo": "nom_estacio", "alias": "total_registres" }],
+        "ordenar_por": "total_registres",
+        "direccion": "desc",
+        "limit": 5
+      }
+    }
+  ]
+}

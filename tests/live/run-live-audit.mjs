@@ -2,6 +2,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMcpClient, createOfficialFetcher } from './lib/clients.mjs';
+import { verifyCompositeList } from './lib/verifyComposite.mjs';
+import { verifyEscolaList } from './lib/verifyEscola.mjs';
+import { verifyExplorerList } from './lib/verifyExplorer.mjs';
 import { verifyIneList } from './lib/verifyIne.mjs';
 import { verifySalutList } from './lib/verifySalut.mjs';
 import { verifyViviendaList } from './lib/verifyVivienda.mjs';
@@ -46,8 +49,11 @@ if ((manifest.vivienda?.length ?? 0) > 0) {
 const vivienda = await verifyViviendaList(manifest.vivienda ?? [], mcp, fetchJson, bicingById);
 const salut = await verifySalutList(manifest.salut ?? [], mcp, fetchJson);
 const ine = await verifyIneList(manifest.ine ?? [], mcp, fetchJson);
+const escola = await verifyEscolaList(manifest.escola ?? [], mcp, fetchJson);
+const composite = await verifyCompositeList(manifest.composite ?? [], mcp, fetchJson);
+const explorer = await verifyExplorerList(manifest.explorer ?? [], mcp, fetchJson);
 
-const all = [...vivienda, ...salut, ...ine];
+const all = [...vivienda, ...salut, ...ine, ...escola, ...composite, ...explorer];
 const aciertos = all.filter((r) => r.verdict === 'ACIERTO').length;
 const fallos = all.filter((r) => r.verdict === 'FALLO').length;
 const parciales = all.filter((r) => r.verdict === 'PARCIAL').length;

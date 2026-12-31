@@ -1,6 +1,6 @@
 import { norm, sleep } from './clients.mjs';
 
-function extractRccoor(json) {
+export function extractRccoor(json) {
   const coord = json?.Consulta_RCCOOR_DistanciaResult?.coordenadas_distancias?.coordd;
   const item = Array.isArray(coord) ? coord[0] : coord;
   const first = Array.isArray(item?.lpcd) ? item.lpcd[0] : item?.lpcd?.pcd;
