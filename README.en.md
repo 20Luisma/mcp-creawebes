@@ -38,7 +38,7 @@ flowchart LR
   UI["Static Web UI (ES / EN / CA · WCAG AA · CSP 'self')"]
   CLIENT["AI Clients (Claude / Cursor / VS Code / Antigravity)"]
   NGX["Nginx HTTPS (public/ + /llms.txt + OWASP headers)"]
-  GW["Meta-MCP Gateway (POST /mcp · :4194 · 2-tier rate limit)"]
+  GW["Meta-MCP Gateway (POST /mcp · :4194 · 3-tier rate limit)"]
   ST["Same-Origin Proxy (/status/:slug)"]
   APPS["CREAWEBES Services (127.0.0.1: 4180/4182/4190/4192)"]
   CAT["Typed Catalog (src/domain/catalog.ts -> catalog.json)"]
@@ -75,6 +75,25 @@ npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e 
 ```
 
 Environment variables live in [`.env.example`](.env.example). Architecture decisions live in [`docs/adr/`](docs/adr/).
+
+### Decoupled Live Verification (`tests/live/`)
+
+Manual live suite (kept strictly separate from offline CI) cross-checking `https://mcp.creawebes.com/mcp` directly against upstream official APIs (**`220/220` exact matches**, **`17/17` MCP tools covered live**):
+
+| Batch | Queries | Scope | Result |
+|---|---:|---|---|
+| `regression` | 13 | Historical production bug regressions | `13/13` |
+| `batch-01-standard` | 60 | Standard Housing, Health, and INE cases | `60/60` |
+| `batch-02-complex` | 60 | Apostrophes, coastline, Pyrenees, islands, and statistical secrecy | `60/60` |
+| `batch-03-escola-composite` | 40 | Escola CAT, composite tools, and 8 Zero-PII Socrata series | `40/40` |
+| `batch-04-dirty-inputs` | 30 | Homonyms, missing accents/articles, open sea, and SoQL injection | `30/30` |
+| `batch-05-protocol-contracts` | 30 | Remaining 6 direct tools, HTTP/OWASP, JSON-RPC, concurrency, and cache | `30/30` |
+
+```bash
+npm run test:live -- --batch regression
+```
+
+Full batch breakdown, findings, and commands live in [`tests/live/HISTORY.md`](tests/live/HISTORY.md).
 
 ## Static VPS deployment (Nginx + Certbot)
 
