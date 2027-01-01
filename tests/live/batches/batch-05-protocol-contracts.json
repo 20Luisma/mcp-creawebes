@@ -1,0 +1,84 @@
+{
+  "name": "batch-05-protocol-contracts",
+  "description": "Tanda 5 en vivo (30 pruebas): contratos HTTP/OWASP, protocolo MCP, 6 herramientas directas pendientes (cerrando 17/17), concurrencia y caché caliente.",
+  "directTools": [
+    { "kind": "buscar_direcciones", "label": "buscar_direcciones_barcelona Balmes 100", "args": { "query": "Balmes 100" } },
+    { "kind": "analizar_coords", "label": "analizar_coordenadas_barcelona Eixample", "args": { "lat": 41.3917, "lng": 2.1649 } },
+    { "kind": "search_health", "label": "search_catalunya_health_location Girona", "args": { "query": "Girona", "limit": 3 } },
+    { "kind": "list_abs", "label": "list_catalunya_abs Barcelona Ciutat", "args": { "region": "Barcelona Ciutat" }, "minCount": 50, "expectedRegion": "Barcelona Ciutat" },
+    { "kind": "list_abs", "label": "list_catalunya_abs Catalunya completa", "args": {}, "minCount": 350 },
+    { "kind": "list_locations", "label": "list_locations Escola CAT", "args": {} },
+    { "kind": "buscar_ine", "label": "buscar_municipios_ine provincia Barcelona", "args": { "provincia": "Barcelona", "limit": 10 }, "expectedProvincia": "Barcelona" },
+    { "kind": "buscar_ine", "label": "buscar_municipios_ine q=Sant tope 50", "args": { "q": "Sant", "limit": 50 } }
+  ],
+  "protocol": [
+    { "kind": "http", "label": "OPTIONS /mcp CORS 204", "method": "OPTIONS", "path": "/mcp", "expectStatus": 204, "checkOwasp": true, "checkCors": true },
+    { "kind": "http", "label": "GET /mcp 405", "method": "GET", "path": "/mcp", "expectStatus": 405, "checkOwasp": true, "checkCors": true },
+    { "kind": "http", "label": "POST /mcp >16KiB 413", "method": "POST", "path": "/mcp", "bodySize": 18000, "expectStatus": 413, "checkOwasp": true, "checkCors": true },
+    { "kind": "http", "label": "POST /mcp JSON inválido 400", "method": "POST", "path": "/mcp", "rawBody": "{broken", "expectStatus": 400, "checkOwasp": true, "checkCors": true },
+    { "kind": "http", "label": "GET //[ sin HTTP 500", "method": "GET", "path": "//[", "rawPath": true, "expectStatuses": [400, 404] },
+    { "kind": "http", "label": "GET ruta inexistente 404", "method": "GET", "path": "/ruta-que-no-existe-404", "expectStatus": 404, "checkOwasp": true },
+    { "kind": "http", "label": "GET / HTML + OWASP", "method": "GET", "path": "/", "expectStatus": 200, "checkOwasp": true, "expectText": "CREAWEBES" },
+    { "kind": "http", "label": "GET /legal.html + OWASP", "method": "GET", "path": "/legal.html", "expectStatus": 200, "checkOwasp": true },
+    { "kind": "http", "label": "GET /llms.txt", "method": "GET", "path": "/llms.txt", "expectStatus": 200, "checkOwasp": true, "expectText": "mcp.creawebes.com/mcp" },
+    { "kind": "http", "label": "GET /data/catalog.json (6 entradas)", "method": "GET", "path": "/data/catalog.json", "expectStatus": 200, "checkOwasp": true, "expectCatalogCount": 6 },
+    { "kind": "http", "label": "GET /status/viviendabcn", "method": "GET", "path": "/status/viviendabcn", "expectStatus": 200, "checkOwasp": true },
+    { "kind": "http", "label": "GET /status/salut", "method": "GET", "path": "/status/salut", "expectStatus": 200, "checkOwasp": true },
+    { "kind": "http", "label": "GET /status/escola", "method": "GET", "path": "/status/escola", "expectStatus": 200, "checkOwasp": true },
+    { "kind": "http", "label": "GET /status/pulso", "method": "GET", "path": "/status/pulso", "expectStatus": 200, "checkOwasp": true },
+    { "kind": "http", "label": "GET /status/margen", "method": "GET", "path": "/status/margen", "expectStatus": 200, "checkOwasp": true },
+    {
+      "kind": "rpc",
+      "label": "initialize 2025-06-18 + guía",
+      "payload": { "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } },
+      "check": "initialize_2025_06_18"
+    },
+    {
+      "kind": "rpc",
+      "label": "tools/list 17 readOnlyHint",
+      "payload": { "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} },
+      "check": "tools_list_17"
+    },
+    {
+      "kind": "rpc",
+      "label": "método desconocido -32601",
+      "payload": { "jsonrpc": "2.0", "id": 3, "method": "resources/list", "params": {} },
+      "check": "rpc_error",
+      "expectedCode": -32601
+    },
+    {
+      "kind": "rpc",
+      "label": "herramienta desconocida -32602",
+      "payload": { "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": { "name": "tool_inexistente", "arguments": {} } },
+      "check": "rpc_error",
+      "expectedCode": -32602
+    },
+    {
+      "kind": "parallel",
+      "label": "Promise.all 5 dominios en paralelo",
+      "calls": [
+        { "tool": "buscar_direcciones_barcelona", "args": { "query": "Diagonal 400" }, "expectKey": "suggestions" },
+        { "tool": "list_catalunya_abs", "args": { "region": "Barcelona Ciutat" }, "expectKey": "items" },
+        { "tool": "list_locations", "args": {}, "expectKey": "catalog" },
+        { "tool": "buscar_municipios_ine", "args": { "q": "Girona", "limit": 5 }, "expectKey": "territorios" },
+        { "tool": "listar_series_catalunya", "args": {}, "expectKey": "series" }
+      ]
+    },
+    {
+      "kind": "cache_hit",
+      "label": "caché caliente INE Barcelona (08019)",
+      "tool": "obtener_ficha_ine_municipio",
+      "args": { "municipio": "08019" },
+      "maxSecondMs": 1500,
+      "check": "ine"
+    },
+    {
+      "kind": "cache_hit",
+      "label": "caché caliente Vivienda Balmes 100",
+      "tool": "analizar_direccion_barcelona",
+      "args": { "direccion": "Carrer de Balmes 100" },
+      "maxSecondMs": 1500,
+      "check": "vivienda"
+    }
+  ]
+}
