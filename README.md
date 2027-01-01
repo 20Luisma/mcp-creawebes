@@ -38,7 +38,7 @@ flowchart LR
   UI["Web Estática (ES / EN / CA · WCAG AA · CSP 'self')"]
   CLIENT["Clientes IA (Claude / Cursor / VS Code / Antigravity)"]
   NGX["Nginx HTTPS (public/ + /llms.txt + cabeceras OWASP)"]
-  GW["Gateway Meta-MCP (POST /mcp · :4194 · rate limit 2 niveles)"]
+  GW["Gateway Meta-MCP (POST /mcp · :4194 · rate limit 3 niveles)"]
   ST["Proxy Same-Origin (/status/:slug)"]
   APPS["Servicios CREAWEBES (127.0.0.1: 4180/4182/4190/4192)"]
   CAT["Catálogo Tipado (src/domain/catalog.ts -> catalog.json)"]
@@ -75,6 +75,25 @@ npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e 
 ```
 
 Variables de entorno en [`.env.example`](.env.example). Decisiones técnicas en [`docs/adr/`](docs/adr/).
+
+### Auditoría en vivo desacoplada (`tests/live/`)
+
+Suite manual (separada del CI offline) que contrasta respuestas reales de `https://mcp.creawebes.com/mcp` frente a las APIs oficiales independientes (**`220/220` exactas**, **`17/17` herramientas MCP cubiertas en vivo**):
+
+| Lote | Consultas | Enfoque | Resultado |
+|---|---:|---|---|
+| `regression` | 13 | Bugs históricos reales detectados en producción | `13/13` |
+| `batch-01-standard` | 60 | Casos frecuentes de Vivienda, Salut e INE | `60/60` |
+| `batch-02-complex` | 60 | Apóstrofos, costa, Pirineos, forales, islas y secreto estadístico | `60/60` |
+| `batch-03-escola-composite` | 40 | Escola CAT, compuestas y 8 series Zero-PII de Socrata | `40/40` |
+| `batch-04-dirty-inputs` | 30 | Homónimos, sin tildes/artículo, mar abierto e inyección SoQL | `30/30` |
+| `batch-05-protocol-contracts` | 30 | 6 directas pendientes, HTTP/OWASP, JSON-RPC, concurrencia y caché | `30/30` |
+
+```bash
+npm run test:live -- --batch regression
+```
+
+Detalle completo de cada tanda, hallazgos y comandos en [`tests/live/HISTORY.md`](tests/live/HISTORY.md).
 
 ## Despliegue estático en VPS (Nginx + Certbot)
 

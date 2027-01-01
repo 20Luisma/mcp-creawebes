@@ -3,11 +3,22 @@
 Esta carpeta contiene la suite manual de **verificación de contratos en vivo** contra el gateway público (`https://mcp.creawebes.com/mcp`) y las APIs oficiales independientes:
 
 - **Catastro:** `ovc.catastro.meh.es` (`Consulta_RCCOOR_Distancia` y `Consulta_DNPRC`)
-- **ICAEN / CatSalut (Dades Obertes Catalunya):** `analisi.transparenciacatalunya.cat` (`j6ii-t3w2`, `tqzv-uu8e`, `ftq4-h9vk`, `wpud-ukyg`)
+- **ICAEN / CatSalut / Educació / Socrata Zero-PII (Dades Obertes Catalunya):** `analisi.transparenciacatalunya.cat` (`j6ii-t3w2`, `tqzv-uu8e`, `ftq4-h9vk`, `wpud-ukyg`, `99md-r3rq`, `wjaf-jxmt`, `44sy-txnv`, `hxw8-ertk`, `qww9-bvhh`, `tasf-thgu`)
 - **Bicing GBFS:** `barcelona.publicbikesystem.net`
 - **INE:** `servicios.ine.es` (`DATOS_TABLA/29005`, `30824`, `80270`, `6150`, `76317`)
 
 Está **completamente separada del CI offline** (`tests/unit/`, `tests/integration/`, `tests/e2e/`) para que las pruebas automáticas de GitHub Actions y la puerta ITV no dependan de internet ni de la disponibilidad temporal de terceros.
+
+## Tipos de tandas y qué valida cada una
+
+| Lote | Consultas | Qué valida / tipo de riesgo que persigue | Cuándo ejecutarlo |
+|---|---:|---|---|
+| `regression` | 13 | Smoke de regresión con los fallos históricos reales detectados en producción (Roses 4,15 MB, L'Alfàs del Pi, Muntaner 200, Logroño, Illán de Vacas, etc.). | Tras cualquier cambio en upstreams, Nginx o caché. |
+| `batch-01-standard` | 60 | Casos frecuentes y representativos (`20` Vivienda + `20` Salut + `20` INE) contrastados dato por dato contra Catastro, ICAEN, CatSalut, Bicing e INE. | Auditorías completas o cambios en parsers principales. |
+| `batch-02-complex` | 60 | Topónimos y escenarios difíciles (apóstrofos, *punt volat*, costa recortada, Pirineos, ciudades autónomas, regímenes forales, islas y secreto estadístico). | Cambios en geocodificación, polígonos o tablas INE. |
+| `batch-03-escola-composite` | 40 | `radar-escola-cat` (`16`), herramientas compuestas `analizar_zona_catalunya` / `comparar_viviendas_barcelona` (`12`) y las 8 series Zero-PII del explorador Socrata (`12`). | Cambios en Escola, orquestación compuesta o allowlist Socrata. |
+| `batch-04-dirty-inputs` | 30 | Entradas adversarias y degradadas: homónimos exactos (`Moya`, `Mieres`, `Cieza`, `Cabanes`, `Torrent`), textos sin tildes/artículo/minúsculas, calles sin número, mar abierto, rangos inválidos, `SELECT *`, `limit: 999` e inyección SoQL. | Cambios en validación de esquemas, desambiguación o SoQL. |
+| `batch-05-protocol-contracts` | 30 | Cierra **`17/17` herramientas MCP**: 6 directas pendientes (`8`), contratos HTTP/OWASP/JSON-RPC (`19`: `204`/`405`/`413`/`400`/`//[`/`initialize`/`tools/list`), `Promise.all` de 5 dominios y hits de caché caliente (`3`). | Pre-release o tras cambios en middleware HTTP / Nginx / CSP. |
 
 ## Comandos
 
