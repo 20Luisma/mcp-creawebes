@@ -1,0 +1,39 @@
+{
+  "name": "batch-04-dirty-inputs",
+  "description": "Tanda 4 en vivo (30 consultas adversarias): homónimos exactos INE, entradas sin tildes/apóstrofos, calles sin número, mar abierto y rechazos limpios.",
+  "dirty": [
+    { "kind": "ine_ambiguous", "label": "INE homónimo Moya", "municipio": "Moya", "expectedCodes": ["16135", "35013"] },
+    { "kind": "ine_ambiguous", "label": "INE homónimo Mieres", "municipio": "Mieres", "expectedCodes": ["17105", "33037"] },
+    { "kind": "ine_ambiguous", "label": "INE homónimo Cieza", "municipio": "Cieza", "expectedCodes": ["30019", "39021"] },
+    { "kind": "ine_ambiguous", "label": "INE homónimo Cabanes", "municipio": "Cabanes", "expectedCodes": ["12033", "17030"] },
+    { "kind": "ine_ambiguous", "label": "INE homónimo Torrent", "municipio": "Torrent", "expectedCodes": ["17197", "46244"] },
+    { "kind": "ine_ambiguous", "label": "INE prefijo ambiguo Santa", "municipio": "Santa", "minCandidates": 2 },
+
+    { "kind": "ine_dirty_match", "label": "INE sin tilde Valencia", "municipio": "Valencia", "expectedCodigoIne": "46250" },
+    { "kind": "ine_dirty_match", "label": "INE sin tilde Mataro", "municipio": "Mataro", "expectedCodigoIne": "08121" },
+    { "kind": "ine_dirty_match", "label": "INE sin artículo Alfas del Pi", "municipio": "Alfas del Pi", "expectedCodigoIne": "03011" },
+    { "kind": "ine_dirty_match", "label": "INE sin artículo Hospitalet", "municipio": "Hospitalet de Llobregat", "expectedCodigoIne": "08101" },
+    { "kind": "ine_dirty_match", "label": "INE sin tilde Sant Cugat", "municipio": "Sant Cugat del Valles", "expectedCodigoIne": "08205" },
+    { "kind": "ine_dirty_match", "label": "INE minúsculas el prat", "municipio": "el prat de llobregat", "expectedCodigoIne": "08169" },
+
+    { "kind": "dirty_ok", "label": "BCN calle sin número Balmes", "tool": "analizar_direccion_barcelona", "args": { "direccion": "Carrer de Balmes" }, "check": "vivienda_street" },
+    { "kind": "dirty_ok", "label": "BCN calle sin número Diagonal", "tool": "analizar_direccion_barcelona", "args": { "direccion": "Avinguda Diagonal" }, "check": "vivienda_street" },
+    { "kind": "dirty_ok", "label": "Escola sin tilde Mataro i3", "tool": "get_territory_radiografia", "args": { "municipi": "Mataro", "etapa": "i3" }, "check": "escola_positive" },
+    { "kind": "dirty_ok", "label": "Escola sin tilde Sant Cugat i3", "tool": "get_territory_radiografia", "args": { "municipi": "Sant Cugat del Valles", "etapa": "i3" }, "check": "escola_positive" },
+    { "kind": "dirty_ok", "label": "Salut coordenadas mar abierto", "tool": "get_health_radiografia", "args": { "lat": 41.1, "lng": 2.5 }, "check": "salut_sea" },
+    { "kind": "dirty_ok", "label": "Escola municipio inexistente (0 centros)", "tool": "get_territory_radiografia", "args": { "municipi": "MunicipioInventadoXYZ" }, "check": "escola_empty" },
+
+    { "kind": "graceful_error", "label": "INE municipio inexistente", "tool": "obtener_ficha_ine_municipio", "args": { "municipio": "MunicipioInventadoXYZ" }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "INE sin apóstrofo LHospitalet", "tool": "obtener_ficha_ine_municipio", "args": { "municipio": "LHospitalet de Llobregat" }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "INE código inexistente 99999", "tool": "obtener_ficha_ine_municipio", "args": { "municipio": "99999" }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "BCN calle inexistente", "tool": "analizar_direccion_barcelona", "args": { "direccion": "Calle Inventada Inexistente 99999" }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "Escola código inexistente", "tool": "get_centre_detail", "args": { "codi_centre": "99999999" }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "Composite entrada vacía", "tool": "analizar_zona_catalunya", "args": {}, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "BCN coords Madrid fuera de rango", "tool": "analizar_coordenadas_barcelona", "args": { "lat": 40.4168, "lng": -3.7038 }, "expectKind": "rpc_error", "expectedCode": -32602 },
+    { "kind": "graceful_error", "label": "Salut latitud inválida 91", "tool": "get_health_radiografia", "args": { "lat": 91, "lng": 2.17 }, "expectKind": "rpc_error", "expectedCode": -32602 },
+    { "kind": "graceful_error", "label": "Salut longitud inválida -5", "tool": "get_health_radiografia", "args": { "lat": 41.4, "lng": -5.0 }, "expectKind": "rpc_error", "expectedCode": -32602 },
+    { "kind": "graceful_error", "label": "Explorer bloquea SELECT *", "tool": "consultar_serie_catalunya", "args": { "serie_id": "sivic_infeccions", "columnas": ["*"] }, "expectKind": "tool_error" },
+    { "kind": "graceful_error", "label": "Explorer bloquea limit 999", "tool": "consultar_serie_catalunya", "args": { "serie_id": "incasol_lloguer_municipis", "limit": 999 }, "expectKind": "rpc_error", "expectedCode": -32602 },
+    { "kind": "graceful_error", "label": "Explorer neutraliza inyección SoQL", "tool": "consultar_serie_catalunya", "args": { "serie_id": "incasol_lloguer_municipis", "filtros": [{ "campo": "nom_territori", "operador": "eq", "valor": "Barcelona' OR 1=1 --" }], "limit": 5 }, "expectKind": "tool_error" }
+  ]
+}
