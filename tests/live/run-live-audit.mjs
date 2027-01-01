@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMcpClient, createOfficialFetcher } from './lib/clients.mjs';
 import { verifyCompositeList } from './lib/verifyComposite.mjs';
+import { verifyDirtyList } from './lib/verifyDirty.mjs';
 import { verifyEscolaList } from './lib/verifyEscola.mjs';
 import { verifyExplorerList } from './lib/verifyExplorer.mjs';
 import { verifyIneList } from './lib/verifyIne.mjs';
@@ -52,8 +53,9 @@ const ine = await verifyIneList(manifest.ine ?? [], mcp, fetchJson);
 const escola = await verifyEscolaList(manifest.escola ?? [], mcp, fetchJson);
 const composite = await verifyCompositeList(manifest.composite ?? [], mcp, fetchJson);
 const explorer = await verifyExplorerList(manifest.explorer ?? [], mcp, fetchJson);
+const dirty = await verifyDirtyList(manifest.dirty ?? [], mcp);
 
-const all = [...vivienda, ...salut, ...ine, ...escola, ...composite, ...explorer];
+const all = [...vivienda, ...salut, ...ine, ...escola, ...composite, ...explorer, ...dirty];
 const aciertos = all.filter((r) => r.verdict === 'ACIERTO').length;
 const fallos = all.filter((r) => r.verdict === 'FALLO').length;
 const parciales = all.filter((r) => r.verdict === 'PARCIAL').length;
