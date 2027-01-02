@@ -13,6 +13,7 @@ import {
   parseSseOrJson,
   resolveTerritorioMatch,
   stripLeadingArticle,
+  upstreamUnavailableResult,
   type McpHttpBackend,
   type TerritorioRecord,
   type TerritorioResolution
@@ -105,7 +106,10 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
 
       if (!response.ok) {
         this.logger.warn('mcp_upstream_http_error', { backend, tool: name, status: response.status });
-        return errorResult(`El servicio ${backend} respondió con estado HTTP ${response.status}.`);
+        return upstreamUnavailableResult(
+          backend,
+          `El servicio ${backend} respondió con estado HTTP ${response.status}.`
+        );
       }
 
       const parsed = parseSseOrJson(response.text, response.contentType);
@@ -113,7 +117,10 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
       this.logger.warn('mcp_upstream_failed', { backend, tool: name, detail });
-      return errorResult(`No se pudo consultar el servicio ${backend} en este momento.`);
+      return upstreamUnavailableResult(
+        backend,
+        `No se pudo consultar el servicio ${backend} en este momento.`
+      );
     }
   }
 
@@ -152,7 +159,10 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
       });
       if (!response.ok) {
         this.logger.warn('pulso_territorios_http_error', { status: response.status });
-        return errorResult(`Pulso INE respondió con estado HTTP ${response.status}.`);
+        return upstreamUnavailableResult(
+          'Pulso INE / INEbase',
+          `Pulso INE respondió con estado HTTP ${response.status}.`
+        );
       }
       const data = JSON.parse(await readBoundedText(response)) as Record<string, unknown>;
       const all = extractTerritorios(data);
@@ -179,7 +189,10 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
       this.logger.warn('pulso_territorios_failed', { detail });
-      return errorResult('No se pudo consultar el catálogo de municipios de Pulso INE.');
+      return upstreamUnavailableResult(
+        'Pulso INE / INEbase',
+        'No se pudo consultar el catálogo de municipios de Pulso INE.'
+      );
     }
   }
 
@@ -270,7 +283,9 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
           typeof body?.error === 'string'
             ? body.error
             : `Pulso INE respondió con estado HTTP ${response.status}.`;
-        return errorResult(msg);
+        return response.status >= 500
+          ? upstreamUnavailableResult('Pulso INE / INEbase', msg)
+          : errorResult(msg);
       }
 
       const dossier = JSON.parse(await readBoundedText(response)) as Record<string, unknown>;
@@ -291,7 +306,10 @@ export class HttpMcpUpstreamClient implements McpUpstreamClient {
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
       this.logger.warn('pulso_dossier_failed', { detail });
-      return errorResult('No se pudo consultar la ficha oficial de Pulso INE en este momento.');
+      return upstreamUnavailableResult(
+        'Pulso INE / INEbase',
+        'No se pudo consultar la ficha oficial de Pulso INE en este momento.'
+      );
     }
   }
 }

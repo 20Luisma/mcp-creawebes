@@ -12,6 +12,7 @@ import {
 import { buildSafeSoqlQuery } from '../domain/soqlBuilder.js';
 import type { AppConfig } from './config.js';
 import type { ErrorLogger } from './logger.js';
+import { upstreamUnavailableResult } from './mcpUpstreamParsing.js';
 
 export interface SocrataExplorerClient {
   listSeries(args: Record<string, unknown>): McpToolResult;
@@ -43,12 +44,20 @@ function parseUpdatedAt(meta: unknown): string | null {
   return new Date(raw * 1000).toISOString().slice(0, 10);
 }
 
+const SOCRATA_SOURCE_LABEL = 'Transparència Catalunya (Socrata)';
+
 function handleUpstreamStatus(status: number, retryAfter: string | null): McpToolResult {
   if (status === 429) {
     const waitHint = retryAfter ? ` Reintente tras ${retryAfter} segundos.` : '';
-    return explorerError(`El portal oficial de datos aplicó un límite temporal (HTTP 429).${waitHint}`);
+    return upstreamUnavailableResult(
+      SOCRATA_SOURCE_LABEL,
+      `El portal oficial de datos aplicó un límite temporal (HTTP 429).${waitHint}`
+    );
   }
-  return explorerError(`El portal oficial de datos respondió con estado HTTP ${status}.`);
+  return upstreamUnavailableResult(
+    SOCRATA_SOURCE_LABEL,
+    `El portal oficial de datos respondió con estado HTTP ${status}.`
+  );
 }
 
 /** Zero-PII ephemeral Socrata client locked strictly to the curated dataset allowlist. */
@@ -123,7 +132,10 @@ export class HttpSocrataExplorerClient implements SocrataExplorerClient {
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
       this.logger.warn('socrata_inspect_failed', { serieId, detail });
-      return explorerError('No se pudo inspeccionar la serie oficial en este momento.');
+      return upstreamUnavailableResult(
+        SOCRATA_SOURCE_LABEL,
+        'No se pudo inspeccionar la serie oficial en este momento.'
+      );
     }
   }
 
@@ -181,7 +193,10 @@ export class HttpSocrataExplorerClient implements SocrataExplorerClient {
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.name : 'unknown_error';
       this.logger.warn('socrata_query_failed', { serieId, detail });
-      return explorerError('No se pudo ejecutar la consulta estadística en este momento.');
+      return upstreamUnavailableResult(
+        SOCRATA_SOURCE_LABEL,
+        'No se pudo ejecutar la consulta estadística en este momento.'
+      );
     }
   }
 }
