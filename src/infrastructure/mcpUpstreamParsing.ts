@@ -1,4 +1,4 @@
-import type { McpTextContent, McpToolResult } from '../domain/mcpTypes.js';
+import { MCP_DISCLAIMER_TEXT, type McpTextContent, type McpToolResult } from '../domain/mcpTypes.js';
 
 export type McpHttpBackend = 'vivienda' | 'salut' | 'escola';
 
@@ -22,6 +22,23 @@ const LEADING_ARTICLE_REGEX =
 export function errorResult(message: string): McpToolResult {
   return {
     content: [{ type: 'text', text: message }],
+    isError: true
+  };
+}
+
+export function upstreamUnavailableResult(source: string, message: string): McpToolResult {
+  return {
+    content: [
+      {
+        type: 'text',
+        text: `${message} Puede deberse a una incidencia temporal de la fuente oficial externa ajena a CREAWEBES; reintente más tarde o verifique en el portal oficial.`
+      }
+    ],
+    structuredContent: {
+      upstreamUnavailable: true,
+      source,
+      disclaimer: MCP_DISCLAIMER_TEXT
+    },
     isError: true
   };
 }

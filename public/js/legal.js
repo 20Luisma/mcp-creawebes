@@ -72,13 +72,13 @@ const COPY = {
     kicker: 'Transparencia · Licencia MIT · Reutilización CC BY 4.0',
     title: 'Aviso legal, fuentes oficiales y privacidad',
     lead: 'Información clara sobre el carácter independiente del ecosistema CREAWEBES, las fuentes públicas utilizadas, la ausencia de rastreo y el alcance real de los datos mostrados.',
-    updated: 'Última actualización: 28 de diciembre de 2026',
+    updated: 'Última actualización: 2 de enero de 2027',
     sec1Title: '1. Naturaleza independiente del proyecto',
     sec1Body:
       'mcp.creawebes.com y sus visores asociados (Radar Vivienda BCN, Radar Salut CAT, Radar Escola CAT, Pulso Inmobiliario INE, Simulador de Margen IA e ITV de Código) son una iniciativa personal, gratuita y de código abierto (licencia MIT) de Martín Pallante (CREAWEBES), sin publicidad ni actividad económica asociada. No representan, no están afiliados ni sustituyen a ningún organismo público.',
     sec2Title: '2. Limitación de responsabilidad',
     sec2Body:
-      'Los datos se consultan directamente en portales públicos oficiales y pueden contener retrasos, omisiones o errores propios del origen. Los visores ordenan los resultados de forma alfabética y objetiva sin elaborar rankings arbitrarios. La información mostrada —en la web o mediante el gateway MCP— tiene carácter exclusivamente informativo y no constituye asesoramiento médico, legal, financiero ni inmobiliario, ni sustituye la verificación ante el organismo competente.',
+      'Los datos se consultan directamente en portales y APIs públicas oficiales ajenas a CREAWEBES, por lo que pueden sufrir caídas, cortes temporales, retrasos, omisiones o errores propios del origen sin garantía de continuidad (software ofrecido «tal cual» bajo licencia MIT). Los visores ordenan los resultados de forma alfabética y objetiva sin elaborar rankings arbitrarios. La información mostrada —en la web o mediante el gateway MCP— tiene carácter exclusivamente informativo y no constituye asesoramiento médico, legal, financiero ni inmobiliario, ni sustituye la verificación ante el organismo competente.',
     sec3Title: '3. Privacidad, RGPD y cookies',
     privacyItems: [
       'Sin cuentas de usuario, sin perfiles y sin recopilación de datos personales de alumnos, familias ni pacientes.',
@@ -104,13 +104,13 @@ const COPY = {
     kicker: 'Transparency · MIT License · CC BY 4.0 reuse',
     title: 'Legal notice, official sources, and privacy',
     lead: 'Clear information about the independent nature of the CREAWEBES ecosystem, public sources used, zero tracking, and the real scope of the displayed data.',
-    updated: 'Last updated: December 28, 2026',
+    updated: 'Last updated: January 2, 2027',
     sec1Title: '1. Independent project nature',
     sec1Body:
       'mcp.creawebes.com and its companion viewers (Radar Vivienda BCN, Radar Salut CAT, Radar Escola CAT, Pulso Inmobiliario INE, Simulador de Margen IA, and ITV de Código) are a personal, free, open-source (MIT) initiative by Martín Pallante (CREAWEBES), with no ads or commercial activity. They do not represent, belong to, or replace any public agency.',
     sec2Title: '2. Disclaimer and limitation of liability',
     sec2Body:
-      'Figures are queried directly from official public portals and may reflect upstream delays, omissions, or errors. Viewers sort results alphabetically and objectively without arbitrary rankings. Information shown on the web or via the MCP gateway is for informational purposes only and does not constitute medical, legal, financial, or real-estate advice, nor does it replace verification with the competent authority.',
+      'Figures are queried directly from official public portals and APIs outside CREAWEBES’s control, and may therefore experience temporary outages, downtime, delays, omissions, or upstream errors with no guarantee of continuity (software provided “as is” under the MIT License). Viewers sort results alphabetically and objectively without arbitrary rankings. Information shown on the web or via the MCP gateway is for informational purposes only and does not constitute medical, legal, financial, or real-estate advice, nor does it replace verification with the competent authority.',
     sec3Title: '3. Privacy, GDPR, and cookies',
     privacyItems: [
       'No user accounts, no profiling, and no collection of personal data about students, families, or patients.',
@@ -136,13 +136,13 @@ const COPY = {
     kicker: 'Transparència · Llicència MIT · Reutilització CC BY 4.0',
     title: 'Avís legal, fonts oficials i privacitat',
     lead: 'Informació clara sobre el caràcter independent de l’ecosistema CREAWEBES, les fonts públiques utilitzades, l’absència de rastreig i l’abast real de les dades mostrades.',
-    updated: 'Última actualització: 28 de desembre de 2026',
+    updated: 'Última actualització: 2 de gener de 2027',
     sec1Title: '1. Naturalesa independent del projecte',
     sec1Body:
       'mcp.creawebes.com i els seus visors associats (Radar Vivienda BCN, Radar Salut CAT, Radar Escola CAT, Pulso Inmobiliario INE, Simulador de Margen IA i ITV de Código) són una iniciativa personal, gratuïta i de codi obert (llicència MIT) de Martín Pallante (CREAWEBES), sense publicitat ni activitat econòmica associada. No representen, no estan afiliats ni substitueixen cap organisme públic.',
     sec2Title: '2. Limitació de responsabilitat',
     sec2Body:
-      'Les dades es consulten directament en portals públics oficials i poden contenir retards, omissions o errors propis de l’origen. Els visors ordenen els resultats alfabèticament i objectivament sense elaborar rànquings arbitraris. La informació mostrada —al web o mitjançant el gateway MCP— té caràcter exclusivament informatiu i no constitueix assessorament mèdic, legal, financer ni immobiliari, ni substitueix la verificació davant l’organisme competent.',
+      'Les dades es consulten directament en portals i APIs públiques oficials alienes a CREAWEBES, per la qual cosa poden patir caigudes, talls temporals, retards, omissions o errors propis de l’origen sense garantia de continuïtat (programari ofert «tal qual» sota llicència MIT). Els visors ordenen els resultats alfabèticament i objectivament sense elaborar rànquings arbitraris. La informació mostrada —al web o mitjançant el gateway MCP— té caràcter exclusivament informatiu i no constitueix assessorament mèdic, legal, financer ni immobiliari, ni substitueix la verificació davant l’organisme competent.',
     sec3Title: '3. Privacitat, RGPD i galetes',
     privacyItems: [
       'Sense comptes d’usuari, sense perfils i sense recollida de dades personals d’alumnes, famílies ni pacients.',

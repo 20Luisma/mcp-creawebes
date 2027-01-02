@@ -44,6 +44,8 @@ describe('handleMcpJsonRpc', () => {
       expect(result.instructions).toContain('inspeccionar_serie_catalunya');
       expect(result.instructions).toContain('consultar_serie_catalunya');
       expect(result.instructions).toContain('CC BY 4.0');
+      expect(result.instructions).toContain('upstreamUnavailable');
+      expect(result.instructions).toContain('Disponibilidad');
     }
 
     const initFallback = await handleMcpJsonRpc(
@@ -206,10 +208,14 @@ describe('HttpMcpUpstreamClient', () => {
     const r3 = await client.callMcpTool('escola', 'list_locations', {});
     expect(r3.isError).toBe(true);
     expect(r3.content[0]?.text).not.toContain('127.0.0.1');
+    expect(r3.structuredContent?.['upstreamUnavailable']).toBe(true);
+    expect(typeof r3.structuredContent?.['disclaimer']).toBe('string');
 
     const r4 = await client.callMcpTool('vivienda', 'buscar_direcciones_barcelona', { query: 'Balmes' });
     expect(r4.isError).toBe(true);
     expect(r4.content[0]?.text).not.toContain('127.0.0.1');
+    expect(r4.structuredContent?.['upstreamUnavailable']).toBe(true);
+    expect(typeof r4.structuredContent?.['disclaimer']).toBe('string');
   });
 
   it('handles Pulso INE search truncation, name-to-code resolution, and error statuses', async () => {

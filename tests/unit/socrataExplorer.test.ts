@@ -75,11 +75,15 @@ describe('HttpSocrataExplorerClient', () => {
     expect(limited.isError).toBe(true);
     expect(limited.content[0]?.text).toContain('429');
     expect(limited.content[0]?.text).toContain('30');
+    expect(limited.structuredContent?.['upstreamUnavailable']).toBe(true);
+    expect(typeof limited.structuredContent?.['disclaimer']).toBe('string');
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     const failed = await client.querySeries({ serie_id: 'incasol_lloguer_municipis', limit: 5 });
     expect(failed.isError).toBe(true);
     expect(failed.content[0]?.text).not.toContain('analisi.transparenciacatalunya.cat');
+    expect(failed.structuredContent?.['upstreamUnavailable']).toBe(true);
+    expect(typeof failed.structuredContent?.['disclaimer']).toBe('string');
   });
 
   it('provides deterministic offline fixture responses for all 3 explorer tools', () => {

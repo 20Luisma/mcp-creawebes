@@ -87,7 +87,7 @@ export const MCP_ATTRIBUTION_TEXT =
   'Fuentes oficiales (CC BY 4.0): Open Data BCN, Catastro, ICAEN, INCASÒL, ICGC, Transparència Catalunya (SIVIC, RCA, CatSalut, DEA, Educació 2026/2027) e INEbase (ADRH, Padrón, IPV, ETDP, HPT).';
 
 export const MCP_DISCLAIMER_TEXT =
-  'Gateway independiente y no oficial de CREAWEBES (licencia MIT). Solo lectura, sin rankings ni datos personales. No representa ni sustituye a ningún organismo público.';
+  'Gateway independiente y no oficial de CREAWEBES (licencia MIT). Solo lectura, sin rankings ni datos personales. Disponibilidad y exactitud sujetas a las APIs oficiales externas (sin garantía de continuidad). No representa ni sustituye a ningún organismo público.';
 
 export const ZERO_PII_GUARANTEE =
   'Zero-PII by Design: allowlist cerrada de 8 series estadísticas agregadas (CC BY 4.0 / Llicència Oberta Catalunya). Cero columnas nominales, cero persistencia y tope de 50 filas.';
@@ -98,6 +98,7 @@ export const GATEWAY_INSTRUCTIONS = [
   '2. Consulta puntual de un dominio: utiliza las herramientas directas de Radar Vivienda BCN, Radar Salut CAT, Radar Escola CAT o Pulso Inmobiliario INE.',
   '3. Exploración analítica o histórica (Zero-PII): sigue la secuencia `listar_series_catalunya` -> `inspeccionar_serie_catalunya` -> `consultar_serie_catalunya` sin inventar `serie_id` ni nombres de columnas.',
   '4. Citas y rigor: incluye siempre fuente oficial, licencia (CC BY 4.0) y fecha `updatedAt`; distingue datos observados de inferencias; no elabores rankings arbitrarios ni ofrezcas asesoramiento médico, legal ni inmobiliario.',
+  '5. Indisponibilidad externa: si una herramienta devuelve error o `upstreamUnavailable`, indica claramente que puede deberse a una incidencia temporal de la API oficial externa (Catastro, INE o Generalitat), sin inventar datos y recomendando reintentar o verificar en el portal oficial.',
   MCP_ATTRIBUTION_TEXT,
   ZERO_PII_GUARANTEE,
   MCP_DISCLAIMER_TEXT,
